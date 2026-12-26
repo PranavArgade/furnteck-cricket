@@ -27,7 +27,8 @@ export default function Header({
         };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0a1628]/90 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#081223]/92 backdrop-blur-xl">
+      <div className="thermal-stripe h-[2px] w-full" />
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-5 sm:py-3">
         {/* Brand Identity */}
         <button

@@ -7,20 +7,38 @@ import LandingScreen from './components/LandingScreen';
 import CommitteeLoginModal from './components/CommitteeLoginModal';
 import ViewerDashboard from './components/viewer/ViewerDashboard';
 
-// Lazy-loaded so public viewers never even load Admin UI or Firebase write handlers
+// Lazy-loaded so public viewers never even download Admin UI or Firebase write handlers
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
 
-function resolveRouteFromUrl(isAuthenticated) {
-  const path = window.location.pathname.toLowerCase();
-  const hash = window.location.hash.toLowerCase();
-  const wantsAdmin = path.startsWith('/admin') || hash === '#admin' || hash.startsWith('#/admin');
-  const wantsViewer =
-    path.startsWith('/viewer') ||
-    path.startsWith('/scores') ||
-    hash === '#viewer' ||
-    hash.startsWith('#/viewer');
+function isAdminUrl(pathname, hash) {
+  const cleanPath = String(pathname || '').toLowerCase().replace(/\/+$/, '');
+  const cleanHash = String(hash || '').toLowerCase().replace(/\/+$/, '');
+  return (
+    cleanPath === '/admin' ||
+    cleanPath.startsWith('/admin/') ||
+    cleanHash === '#admin' ||
+    cleanHash.startsWith('#admin/') ||
+    cleanHash === '#/admin' ||
+    cleanHash.startsWith('#/admin/')
+  );
+}
 
-  if (wantsAdmin) {
+function isViewerUrl(pathname, hash) {
+  const cleanPath = String(pathname || '').toLowerCase().replace(/\/+$/, '');
+  const cleanHash = String(hash || '').toLowerCase().replace(/\/+$/, '');
+  return (
+    cleanPath === '/viewer' ||
+    cleanPath.startsWith('/viewer/') ||
+    cleanPath === '/scores' ||
+    cleanHash === '#viewer' ||
+    cleanHash === '#/viewer'
+  );
+}
+
+function resolveRouteFromUrl(isAuthenticated) {
+  const { pathname, hash } = window.location;
+
+  if (isAdminUrl(pathname, hash)) {
     if (isAuthenticated) {
       return 'admin';
     }
@@ -29,7 +47,7 @@ function resolveRouteFromUrl(isAuthenticated) {
     return 'viewer';
   }
 
-  if (wantsViewer) {
+  if (isViewerUrl(pathname, hash)) {
     return 'viewer';
   }
 
@@ -52,7 +70,7 @@ export default function App() {
     return unsubscribe;
   }, []);
 
-  // Listen to browser navigation & hash changes for strict RBAC enforcement
+  // Listen to browser navigation, hash changes, and verify session integrity periodically
   useEffect(() => {
     const enforceRoute = () => {
       const authed = isCommitteeAuthenticated();
@@ -62,11 +80,20 @@ export default function App() {
 
     window.addEventListener('popstate', enforceRoute);
     window.addEventListener('hashchange', enforceRoute);
+    const interval = window.setInterval(() => {
+      if (mode === 'admin' && !isCommitteeAuthenticated()) {
+        setIsAdminAuth(false);
+        window.history.replaceState(null, '', '/viewer');
+        setMode('viewer');
+      }
+    }, 30_000);
+
     return () => {
       window.removeEventListener('popstate', enforceRoute);
       window.removeEventListener('hashchange', enforceRoute);
+      window.clearInterval(interval);
     };
-  }, []);
+  }, [mode]);
 
   const navigateTo = useCallback((nextMode, urlPath) => {
     if (window.location.pathname !== urlPath || window.location.hash) {

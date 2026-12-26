@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, AlertTriangle } from 'lucide-react';
 import { formatPlayerDisplay } from '../../utils/cricketEngine';
 
@@ -25,6 +25,14 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
 
   const [nextBatsmanId, setNextBatsmanId] = useState(availableNextBatters[0]?.id || '');
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   const strikerPlayer = players.find((p) => p.id === innings.strikerId);
   const nonStrikerPlayer = players.find((p) => p.id === innings.nonStrikerId);
 
@@ -41,9 +49,12 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#040a14]/80 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#040a14]/85 p-0 backdrop-blur-md sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <form
         onSubmit={handleSubmit}
@@ -70,6 +81,12 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
         </div>
 
         <div className="mt-4 space-y-4">
+          {!innings.strikerId && (
+            <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
+              Tip: Select Striker &amp; Non-Striker before scoring to record individual dismissals.
+            </div>
+          )}
+
           {/* Dismissal Type */}
           <div>
             <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -81,7 +98,7 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
                   key={type}
                   type="button"
                   onClick={() => setWicketType(type)}
-                  className={`min-h-[44px] rounded-xl border px-2 text-xs font-bold transition ${
+                  className={`min-h-[44px] touch-manipulation rounded-xl border px-2 text-xs font-bold transition ${
                     wicketType === type
                       ? 'border-red-400 bg-red-500 text-white'
                       : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
@@ -104,7 +121,7 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
                   <button
                     type="button"
                     onClick={() => setDismissedWho('striker')}
-                    className={`min-h-[44px] truncate rounded-xl border px-2.5 text-xs font-bold ${
+                    className={`min-h-[44px] touch-manipulation truncate rounded-xl border px-2.5 text-xs font-bold ${
                       dismissedWho === 'striker'
                         ? 'border-yellow-400 bg-yellow-400/20 text-yellow-200'
                         : 'border-white/10 bg-white/5 text-slate-300'
@@ -115,7 +132,7 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
                   <button
                     type="button"
                     onClick={() => setDismissedWho('nonStriker')}
-                    className={`min-h-[44px] truncate rounded-xl border px-2.5 text-xs font-bold ${
+                    className={`min-h-[44px] touch-manipulation truncate rounded-xl border px-2.5 text-xs font-bold ${
                       dismissedWho === 'nonStriker'
                         ? 'border-yellow-400 bg-yellow-400/20 text-yellow-200'
                         : 'border-white/10 bg-white/5 text-slate-300'
@@ -136,7 +153,7 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
                       key={r}
                       type="button"
                       onClick={() => setRunOutRuns(r)}
-                      className={`min-h-[44px] rounded-xl border font-display text-sm font-bold ${
+                      className={`min-h-[44px] touch-manipulation rounded-xl border font-display text-sm font-bold ${
                         runOutRuns === r
                           ? 'border-yellow-400 bg-yellow-400 text-[#0a1628]'
                           : 'border-white/10 bg-white/5 text-slate-300'

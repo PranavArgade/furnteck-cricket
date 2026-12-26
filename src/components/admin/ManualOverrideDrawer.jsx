@@ -1,11 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, SlidersHorizontal, Save } from 'lucide-react';
-import { getActiveInnings, getActiveInningsKey } from '../../utils/cricketEngine';
+import {
+  getActiveInnings,
+  getActiveInningsKey,
+  getMaxWicketsForTeam,
+} from '../../utils/cricketEngine';
 import { MAX_LEGAL_BALLS, MAX_OVERS } from '../../data/tournamentData';
 
-export default function ManualOverrideDrawer({ match, onSave, onClose }) {
+export default function ManualOverrideDrawer({ match, teams, onSave, onClose }) {
   const innKey = getActiveInningsKey(match);
   const inn = getActiveInnings(match);
+  const maxWkts = getMaxWicketsForTeam(teams, inn.battingTeamId);
 
   const [runs, setRuns] = useState(inn.runs);
   const [wickets, setWickets] = useState(inn.wickets);
@@ -15,35 +20,68 @@ export default function ManualOverrideDrawer({ match, onSave, onClose }) {
   const [target, setTarget] = useState(match.target || '');
   const [resultText, setResultText] = useState(match.resultText || '');
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  const handleOversWholeChange = (val) => {
+    const clamped = Math.max(0, Math.min(MAX_OVERS, Number(val) || 0));
+    setOversWhole(clamped);
+    if (clamped >= MAX_OVERS) {
+      setOversBalls(0);
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
+    const { history, ...snapshotRest } = match;
     const next = structuredClone(match);
-    const totalBalls = Math.min(
-      MAX_LEGAL_BALLS,
-      Math.max(0, Number(oversWhole) * 6 + Number(oversBalls))
-    );
+    next.history = [...(history || []).slice(-39), structuredClone(snapshotRest)];
 
-    next[innKey].runs = Math.max(0, Number(runs) || 0);
-    next[innKey].wickets = Math.max(0, Number(wickets) || 0);
+    const safeOvers = Math.max(0, Math.min(MAX_OVERS, Math.trunc(Number(oversWhole) || 0)));
+    const safeBalls =
+      safeOvers >= MAX_OVERS ? 0 : Math.max(0, Math.min(5, Math.trunc(Number(oversBalls) || 0)));
+    const totalBalls = Math.min(MAX_LEGAL_BALLS, safeOvers * 6 + safeBalls);
+    const safeRuns = Math.max(0, Math.min(999, Math.trunc(Number(runs) || 0)));
+    const safeWickets = Math.max(0, Math.min(maxWkts, Math.trunc(Number(wickets) || 0)));
+    const safePenalty = Math.max(-50, Math.min(50, Math.trunc(Number(penalty) || 0)));
+
+    next[innKey].runs = safeRuns;
+    next[innKey].wickets = safeWickets;
     next[innKey].legalBalls = totalBalls;
+    next[innKey].allOut = safeWickets >= maxWkts;
+    next[innKey].completed =
+      totalBalls >= MAX_LEGAL_BALLS ||
+      safeWickets >= maxWkts ||
+      (next.currentInnings === 2 && Boolean(next.target) && safeRuns >= next.target);
     next[innKey].extras = {
       ...(next[innKey].extras || {}),
-      penalty: Number(penalty) || 0,
+      penalty: safePenalty,
     };
 
     if (next.currentInnings === 2) {
-      next.target = target === '' ? next.target : Math.max(1, Number(target) || 1);
+      next.target =
+        target === ''
+          ? next.target
+          : Math.max(1, Math.min(999, Math.trunc(Number(target) || 1)));
     }
-    next.resultText = resultText;
+    next.resultText = String(resultText || '').trim().slice(0, 120);
 
     onSave(next);
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#040a14]/80 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#040a14]/85 p-0 backdrop-blur-md sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <form
         onSubmit={handleSubmit}
@@ -78,20 +116,23 @@ export default function ManualOverrideDrawer({ match, onSave, onClose }) {
               <input
                 type="number"
                 min={0}
+                max={999}
                 value={runs}
                 onChange={(e) => setRuns(e.target.value)}
-                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 font-display text-lg font-bold text-yellow-400 outline-none focus:border-yellow-400"
+                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 font-display text-lg font-bold tabular-nums text-yellow-400 outline-none focus:border-yellow-400"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">Wickets</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-300">
+                Wickets (0–{maxWkts})
+              </label>
               <input
                 type="number"
                 min={0}
-                max={10}
+                max={maxWkts}
                 value={wickets}
                 onChange={(e) => setWickets(e.target.value)}
-                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 font-display text-lg font-bold text-red-400 outline-none focus:border-yellow-400"
+                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 font-display text-lg font-bold tabular-nums text-red-400 outline-none focus:border-yellow-400"
               />
             </div>
           </div>
@@ -106,8 +147,8 @@ export default function ManualOverrideDrawer({ match, onSave, onClose }) {
                 min={0}
                 max={MAX_OVERS}
                 value={oversWhole}
-                onChange={(e) => setOversWhole(e.target.value)}
-                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-bold text-white outline-none focus:border-yellow-400"
+                onChange={(e) => handleOversWholeChange(e.target.value)}
+                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-bold tabular-nums text-white outline-none focus:border-yellow-400"
               />
             </div>
             <div>
@@ -117,10 +158,11 @@ export default function ManualOverrideDrawer({ match, onSave, onClose }) {
               <input
                 type="number"
                 min={0}
-                max={5}
+                max={oversWhole >= MAX_OVERS ? 0 : 5}
+                disabled={oversWhole >= MAX_OVERS}
                 value={oversBalls}
                 onChange={(e) => setOversBalls(e.target.value)}
-                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-bold text-white outline-none focus:border-yellow-400"
+                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-bold tabular-nums text-white outline-none focus:border-yellow-400 disabled:opacity-50"
               />
             </div>
           </div>
@@ -132,9 +174,11 @@ export default function ManualOverrideDrawer({ match, onSave, onClose }) {
               </label>
               <input
                 type="number"
+                min={-50}
+                max={50}
                 value={penalty}
                 onChange={(e) => setPenalty(e.target.value)}
-                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-bold text-white outline-none focus:border-yellow-400"
+                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-bold tabular-nums text-white outline-none focus:border-yellow-400"
               />
             </div>
 
@@ -146,9 +190,10 @@ export default function ManualOverrideDrawer({ match, onSave, onClose }) {
                 <input
                   type="number"
                   min={1}
+                  max={999}
                   value={target}
                   onChange={(e) => setTarget(e.target.value)}
-                  className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-bold text-yellow-300 outline-none focus:border-yellow-400"
+                  className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-bold tabular-nums text-yellow-300 outline-none focus:border-yellow-400"
                 />
               </div>
             )}
@@ -160,6 +205,7 @@ export default function ManualOverrideDrawer({ match, onSave, onClose }) {
             </label>
             <input
               type="text"
+              maxLength={120}
               value={resultText}
               onChange={(e) => setResultText(e.target.value)}
               placeholder="e.g. 7 Warriors won by 12 runs"

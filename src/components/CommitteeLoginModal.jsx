@@ -1,29 +1,76 @@
-import React, { useState } from 'react';
-import { ShieldCheck, Lock, User, Eye, EyeOff, AlertCircle, X } from 'lucide-react';
-import { validateCommitteeCredentials } from '../utils/auth';
+import React, { useEffect, useState } from 'react';
+import { ShieldCheck, Lock, User, Eye, EyeOff, AlertCircle, X, Clock } from 'lucide-react';
+import {
+  clearLoginLockout,
+  getLoginLockoutStatus,
+  recordFailedLoginAttempt,
+  validateCommitteeCredentials,
+} from '../utils/auth';
 
 export default function CommitteeLoginModal({ onSuccess, onClose }) {
   const [committeeId, setCommitteeId] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [lockout, setLockout] = useState(() => getLoginLockoutStatus());
+
+  // Tick down lockout timer cleanly
+  useEffect(() => {
+    if (!lockout.locked) return undefined;
+    const id = window.setInterval(() => {
+      const next = getLoginLockoutStatus();
+      setLockout(next);
+      if (!next.locked) {
+        setError('');
+      }
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [lockout.locked]);
+
+  // Escape key closes modal
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const currentLock = getLoginLockoutStatus();
+    if (currentLock.locked) {
+      setLockout(currentLock);
+      setError(`Too many failed attempts. Please wait ${currentLock.remainingSec}s before retrying.`);
+      return;
+    }
+
     if (validateCommitteeCredentials(committeeId, password)) {
+      clearLoginLockout();
       setError('');
       onSuccess();
     } else {
-      setError('Invalid Sports Committee ID or Password. Please verify your credentials.');
+      const nextLock = recordFailedLoginAttempt();
+      setLockout(nextLock);
+      if (nextLock.locked) {
+        setError(
+          `Too many failed login attempts. Access temporarily locked for ${nextLock.remainingSec} seconds.`
+        );
+      } else {
+        setError('Invalid Sports Committee ID or Password. Please verify your credentials.');
+      }
     }
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040a14]/80 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040a14]/85 p-4 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="committee-login-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="glass-card-highlight relative w-full max-w-md rounded-3xl p-6 sm:p-7">
         <button
@@ -50,13 +97,24 @@ export default function CommitteeLoginModal({ onSuccess, onClose }) {
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && (
             <div className="flex items-start gap-2.5 rounded-2xl border border-red-500/40 bg-red-500/15 p-3 text-xs font-medium text-red-200">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
-              <span>{error}</span>
+              {lockout.locked ? (
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+              ) : (
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+              )}
+              <span>
+                {lockout.locked
+                  ? `Too many failed attempts. Retry in ${lockout.remainingSec}s.`
+                  : error}
+              </span>
             </div>
           )}
 
           <div>
-            <label htmlFor="committee-id" className="mb-1.5 block text-xs font-semibold text-slate-300">
+            <label
+              htmlFor="committee-id"
+              className="mb-1.5 block text-xs font-semibold text-slate-300"
+            >
               Committee ID
             </label>
             <div className="relative">
@@ -65,20 +123,24 @@ export default function CommitteeLoginModal({ onSuccess, onClose }) {
                 id="committee-id"
                 type="text"
                 autoComplete="username"
+                disabled={lockout.locked}
                 value={committeeId}
                 onChange={(e) => {
                   setCommitteeId(e.target.value);
                   if (error) setError('');
                 }}
                 placeholder="Enter Committee ID"
-                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] pl-10 pr-4 text-sm text-white placeholder-slate-500 outline-none transition focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20"
+                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] pl-10 pr-4 text-sm text-white placeholder-slate-500 outline-none transition focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20 disabled:opacity-50"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="committee-pass" className="mb-1.5 block text-xs font-semibold text-slate-300">
+            <label
+              htmlFor="committee-pass"
+              className="mb-1.5 block text-xs font-semibold text-slate-300"
+            >
               Password
             </label>
             <div className="relative">
@@ -87,13 +149,14 @@ export default function CommitteeLoginModal({ onSuccess, onClose }) {
                 id="committee-pass"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
+                disabled={lockout.locked}
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
                   if (error) setError('');
                 }}
                 placeholder="Enter Password"
-                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] pl-10 pr-12 text-sm text-white placeholder-slate-500 outline-none transition focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20"
+                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] pl-10 pr-12 text-sm text-white placeholder-slate-500 outline-none transition focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20 disabled:opacity-50"
                 required
               />
               <button
@@ -117,9 +180,10 @@ export default function CommitteeLoginModal({ onSuccess, onClose }) {
             </button>
             <button
               type="submit"
-              className="h-12 flex-[1.5] rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 text-sm font-extrabold text-[#0a1628] shadow-lg shadow-yellow-500/20 transition hover:brightness-105 active:scale-[0.99]"
+              disabled={lockout.locked}
+              className="h-12 flex-[1.5] rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 text-sm font-extrabold text-[#0a1628] shadow-lg shadow-yellow-500/20 transition hover:brightness-105 active:scale-[0.99] disabled:opacity-45"
             >
-              Sign In to Scorer
+              {lockout.locked ? `Locked (${lockout.remainingSec}s)` : 'Sign In to Scorer'}
             </button>
           </div>
         </form>

@@ -21,6 +21,7 @@ import {
   getActiveInnings,
   getActiveInningsKey,
   getLastBalls,
+  getPlayerById,
   getTeamName,
   recordDelivery,
   switchToSecondInnings,
@@ -127,10 +128,37 @@ export default function AdminScorerTab({ tournament, onToast }) {
       onToast('Assign teams in Knockouts & Awards before scoring this match.', 'error');
       return;
     }
+    const prevInn = activeInn;
+    const prevStrikerId = prevInn.strikerId;
+    const prevLegalBalls = prevInn.legalBalls;
+
     const next = recordDelivery(match, delivery, teams);
+    const nextInn = getActiveInnings(next);
     setPendingExtra(null);
     setShowWicketModal(false);
-    await persistMatch(next);
+
+    const newStriker = getPlayerById(teams, nextInn.battingTeamId, nextInn.strikerId);
+    const newStrikerLabel = newStriker ? formatPlayerDisplay(newStriker) : '';
+    const overJustFinished =
+      nextInn.legalBalls > prevLegalBalls && nextInn.legalBalls % 6 === 0;
+
+    let feedbackMsg = '';
+    if (overJustFinished && nextInn.legalBalls < MAX_LEGAL_BALLS) {
+      const overNum = nextInn.legalBalls / 6;
+      feedbackMsg = newStrikerLabel
+        ? `Over ${overNum} complete • On strike: ${newStrikerLabel} (select next bowler)`
+        : `Over ${overNum} complete • Select next bowler`;
+    } else if (
+      delivery.type !== 'WICKET' &&
+      prevStrikerId &&
+      nextInn.strikerId &&
+      nextInn.strikerId !== prevStrikerId &&
+      newStrikerLabel
+    ) {
+      feedbackMsg = `Strike rotated → ${newStrikerLabel}`;
+    }
+
+    await persistMatch(next, feedbackMsg);
   };
 
   const handleUndo = async () => {
@@ -159,6 +187,12 @@ export default function AdminScorerTab({ tournament, onToast }) {
   const isTargetReached =
     match.currentInnings === 2 && match.target && activeInn.runs >= match.target;
   const isInningsOversDone = activeInn.legalBalls >= MAX_LEGAL_BALLS;
+  const isScoringLocked =
+    !teamsAssigned ||
+    match.status === 'Completed' ||
+    isInningsOversDone ||
+    activeInn.allOut ||
+    isTargetReached;
 
   return (
     <div className="space-y-4">
@@ -178,6 +212,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
               onChange={(e) => {
                 setSelectedMatchId(e.target.value);
                 setPendingExtra(null);
+                setShowEndConfirm(false);
               }}
               className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-bold text-white outline-none focus:border-yellow-400"
             >
@@ -246,7 +281,9 @@ export default function AdminScorerTab({ tournament, onToast }) {
             <div className="flex gap-1.5">
               <select
                 value={match.tossWinnerId || ''}
-                onChange={(e) => handleTossUpdate(e.target.value, match.tossDecision || 'Bat')}
+                onChange={(e) =>
+                  handleTossUpdate(e.target.value, e.target.value ? match.tossDecision || 'Bat' : '')
+                }
                 disabled={!teamsAssigned}
                 className="h-[44px] min-w-0 flex-1 rounded-xl border border-white/15 bg-[#071120] px-2.5 text-xs font-bold text-white outline-none focus:border-yellow-400 disabled:opacity-50"
               >
@@ -309,10 +346,10 @@ export default function AdminScorerTab({ tournament, onToast }) {
           </div>
 
           <div className="text-right">
-            <div className="font-display text-4xl font-bold leading-none text-yellow-400">
+            <div className="font-display text-4xl font-bold leading-none tabular-nums text-yellow-400">
               {activeInn.runs}/{activeInn.wickets}
             </div>
-            <p className="mt-1 text-xs font-semibold text-slate-300">
+            <p className="mt-1 text-xs font-semibold tabular-nums text-slate-300">
               {formatOvers(activeInn.legalBalls)} / {MAX_OVERS}.0 ov • CRR{' '}
               {calcRunRate(activeInn.runs, activeInn.legalBalls)}
             </p>
@@ -334,12 +371,38 @@ export default function AdminScorerTab({ tournament, onToast }) {
         )}
 
         {(isInningsOversDone || activeInn.allOut || isTargetReached) && match.status !== 'Completed' && (
-          <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200">
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
               {match.currentInnings === 1
-                ? '1st Innings Complete — Switch to 2nd Innings!'
-                : 'Match Complete — Tap End Match to lock result!'}
+                ? '1st Innings Complete — Ready for 2nd Innings!'
+                : 'Chase / 2nd Innings Complete — Ready to End Match!'}
+            </span>
+            {match.currentInnings === 1 ? (
+              <button
+                type="button"
+                onClick={handleSwitchInnings}
+                className="min-h-[36px] rounded-lg bg-emerald-400 px-3 text-xs font-black text-[#06131f] transition hover:brightness-105"
+              >
+                Start 2nd Innings →
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowEndConfirm(true)}
+                className="min-h-[36px] rounded-lg bg-emerald-400 px-3 text-xs font-black text-[#06131f] transition hover:brightness-105"
+              >
+                End Match →
+              </button>
+            )}
+          </div>
+        )}
+
+        {match.status === 'Completed' && (
+          <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-yellow-400/35 bg-yellow-400/10 px-3 py-2 text-xs font-bold text-yellow-200">
+            <span>
+              Match Completed{match.resultText ? ` — ${match.resultText}` : ''}. Switch status to
+              Live or use Override to modify.
             </span>
           </div>
         )}
@@ -382,12 +445,23 @@ export default function AdminScorerTab({ tournament, onToast }) {
 
       {/* 4. Striker / Non-Striker / Bowler Controls */}
       <section className="glass-card rounded-2xl p-3.5 sm:p-4">
+        {teamsAssigned && (!activeInn.strikerId || !activeInn.nonStrikerId) && (
+          <div className="mb-2.5 rounded-xl border border-yellow-400/25 bg-yellow-400/10 px-3 py-1.5 text-[11px] font-semibold text-yellow-200">
+            Select both <strong>Striker</strong> &amp; <strong>Non-Striker</strong> for automatic
+            strike change on 1/3 runs &amp; end of over.
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:items-end">
           {/* Striker */}
           <div className="sm:col-span-5">
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-yellow-300">
-              Striker *
-            </label>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-yellow-300">
+                Striker *
+              </label>
+              <span className="rounded bg-yellow-400/20 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-yellow-300">
+                On Strike
+              </span>
+            </div>
             <select
               value={activeInn.strikerId || ''}
               onChange={(e) => handlePlayerFieldChange('strikerId', e.target.value)}
@@ -520,9 +594,9 @@ export default function AdminScorerTab({ tournament, onToast }) {
             <button
               key={btn.runs}
               type="button"
-              disabled={!teamsAssigned}
+              disabled={isScoringLocked}
               onClick={() => handleScoreDelivery({ type: 'RUN', runs: btn.runs })}
-              className={`flex min-h-[58px] min-w-[44px] flex-col items-center justify-center rounded-2xl border transition active:scale-95 disabled:opacity-40 ${btn.cls}`}
+              className={`flex min-h-[58px] min-w-[44px] touch-manipulation flex-col items-center justify-center rounded-2xl border transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${btn.cls}`}
             >
               <span className="font-display text-2xl font-black leading-none">{btn.label}</span>
               <span className="mt-0.5 text-[9px] font-bold tracking-wider opacity-75">
@@ -545,7 +619,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
               <button
                 key={ex.code}
                 type="button"
-                disabled={!teamsAssigned}
+                disabled={isScoringLocked}
                 onClick={() => {
                   // Tap once to open quick extra runs picker (or double-tap for instant +1)
                   if (isSelected) {
@@ -557,7 +631,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
                     setPendingExtra(ex.code);
                   }
                 }}
-                className={`flex min-h-[50px] min-w-[44px] flex-col items-center justify-center rounded-xl border transition active:scale-95 disabled:opacity-40 ${
+                className={`flex min-h-[50px] min-w-[44px] touch-manipulation flex-col items-center justify-center rounded-xl border transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
                   isSelected
                     ? 'border-amber-300 bg-amber-400 text-[#0a1628]'
                     : 'border-amber-400/35 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
@@ -613,9 +687,9 @@ export default function AdminScorerTab({ tournament, onToast }) {
         {/* Prominent Red WICKET Button */}
         <button
           type="button"
-          disabled={!teamsAssigned}
+          disabled={isScoringLocked}
           onClick={() => setShowWicketModal(true)}
-          className="mt-2.5 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border border-red-400/70 bg-gradient-to-r from-red-600 to-red-500 font-display text-base font-black tracking-widest text-white shadow-lg shadow-red-600/30 transition hover:brightness-110 active:scale-[0.98] disabled:opacity-40"
+          className="mt-2.5 flex min-h-[54px] w-full touch-manipulation items-center justify-center gap-2 rounded-2xl border border-red-400/70 bg-gradient-to-r from-red-600 to-red-500 font-display text-base font-black tracking-widest text-white shadow-lg shadow-red-600/30 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <AlertTriangle className="h-5 w-5" />
           WICKET
@@ -677,6 +751,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
       {showOverrideDrawer && (
         <ManualOverrideDrawer
           match={match}
+          teams={teams}
           onSave={async (updated) => {
             setShowOverrideDrawer(false);
             await persistMatch(updated, 'Manual score override applied');

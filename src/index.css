@@ -13,36 +13,83 @@
     overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
   }
+
+  /* Fix Windows/Edge/Chrome native select dropdown popup contrast */
+  select {
+    color-scheme: dark;
+    background-color: #071120;
+    color: #f8fafc;
+  }
+
+  select option,
+  select optgroup {
+    background-color: #0d1d35;
+    color: #f8fafc;
+  }
+
+  select option:disabled {
+    color: #64748b;
+  }
+
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
+    outline: 2px solid #facc15;
+    outline-offset: 2px;
+  }
 }
 
 .font-display {
   font-family: 'Chakra Petch', 'Inter', sans-serif;
 }
 
-/* Stadium floodlight ambient backdrop */
+/* FURNTECK thermal accent stripe */
+.thermal-stripe {
+  background: linear-gradient(90deg, #facc15 0%, #f59e0b 45%, #ef4444 100%);
+}
+
+/* Stadium night-match floodlight backdrop with subtle turf grid */
 .stadium-bg {
   background-color: #0a1628;
   background-image:
-    radial-gradient(ellipse 70% 45% at 15% -5%, rgba(250, 204, 21, 0.12), transparent 65%),
-    radial-gradient(ellipse 65% 40% at 85% -10%, rgba(56, 189, 248, 0.14), transparent 65%),
-    radial-gradient(ellipse 55% 40% at 50% 105%, rgba(239, 68, 68, 0.09), transparent 70%);
+    radial-gradient(ellipse 65% 42% at 12% -8%, rgba(250, 204, 21, 0.16), transparent 62%),
+    radial-gradient(ellipse 65% 42% at 88% -8%, rgba(56, 189, 248, 0.16), transparent 62%),
+    radial-gradient(ellipse 50% 35% at 50% 108%, rgba(239, 68, 68, 0.12), transparent 68%),
+    linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
 }
 
-/* Glassmorphism cards */
+/* Broadcast glassmorphism cards with crisp top specular edge */
 .glass-card {
-  background: linear-gradient(145deg, rgba(19, 36, 66, 0.78), rgba(10, 22, 40, 0.88));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: linear-gradient(155deg, rgba(20, 39, 71, 0.84), rgba(9, 20, 38, 0.92));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  border-top-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.65);
 }
 
 .glass-card-highlight {
-  background: linear-gradient(145deg, rgba(24, 45, 82, 0.86), rgba(11, 24, 46, 0.94));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(250, 204, 21, 0.28);
-  box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(250, 204, 21, 0.08) inset;
+  background: linear-gradient(155deg, rgba(26, 48, 86, 0.9), rgba(10, 22, 42, 0.96));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(250, 204, 21, 0.3);
+  border-top-color: rgba(250, 204, 21, 0.48);
+  box-shadow:
+    0 20px 48px -16px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(250, 204, 21, 0.08) inset;
+}
+
+.glass-card-live {
+  background: linear-gradient(155deg, rgba(31, 44, 78, 0.92), rgba(10, 22, 40, 0.97));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(239, 68, 68, 0.48);
+  border-top-color: rgba(250, 204, 21, 0.55);
+  box-shadow:
+    0 20px 50px -14px rgba(0, 0, 0, 0.78),
+    0 0 32px -12px rgba(239, 68, 68, 0.38);
 }
 
 /* Subtle custom scrollbars for tables and tickers */
@@ -57,7 +104,7 @@
 }
 
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(250, 204, 21, 0.28);
+  background: rgba(250, 204, 21, 0.32);
   border-radius: 999px;
 }
 
@@ -67,13 +114,13 @@
     transform: scale(1);
   }
   50% {
-    opacity: 0.45;
-    transform: scale(0.92);
+    opacity: 0.4;
+    transform: scale(0.88);
   }
 }
 
 .animate-live-dot {
-  animation: pulse-live 1.4s ease-in-out infinite;
+  animation: pulse-live 1.3s ease-in-out infinite;
 }
 
 /* Safe area bottom padding for notched phones */

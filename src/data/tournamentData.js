@@ -297,23 +297,39 @@ export function createInitialTournamentState() {
 
 export const MATCH_ORDER = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'];
 
+function clampInt(val, min, max, fallback = 0) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(min, Math.min(max, Math.trunc(num)));
+}
+
+function cleanText(val, maxLen = 120) {
+  if (typeof val !== 'string') return '';
+  return val.replace(/[\u0000-\u001F\u007F]/g, '').slice(0, maxLen);
+}
+
+const VALID_STATUSES = new Set(['Upcoming', 'Live', 'Completed']);
+const VALID_TOSS_DECISIONS = new Set(['', 'Bat', 'Bowl']);
+
 /**
- * Hydrates state returned from Firebase RTDB or localStorage so missing empty arrays/objects
- * stripped by Firebase never break rendering or scoring logic.
+ * Hydrates and sanitizes state returned from Firebase RTDB or localStorage so missing
+ * empty arrays/objects stripped by Firebase or malformed values never break rendering or scoring.
  */
 export function hydrateTournamentState(raw) {
   const base = createInitialTournamentState();
-  if (!raw || typeof raw !== 'object') return base;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
 
   const teams = { ...base.teams };
   if (raw.teams && typeof raw.teams === 'object') {
     for (const teamId of Object.keys(base.teams)) {
-      if (raw.teams[teamId]) {
+      const incomingTeam = raw.teams[teamId];
+      if (incomingTeam && typeof incomingTeam === 'object') {
         teams[teamId] = {
           ...base.teams[teamId],
-          ...raw.teams[teamId],
-          players: Array.isArray(raw.teams[teamId].players)
-            ? raw.teams[teamId].players
+          name: cleanText(incomingTeam.name, 60) || base.teams[teamId].name,
+          shortName: cleanText(incomingTeam.shortName, 8) || base.teams[teamId].shortName,
+          players: Array.isArray(incomingTeam.players)
+            ? incomingTeam.players
             : base.teams[teamId].players,
         };
       }
@@ -322,17 +338,37 @@ export function hydrateTournamentState(raw) {
 
   const hydrateInnings = (inn, fallback) => {
     if (!inn || typeof inn !== 'object') return fallback;
+    const rawExtras = inn.extras && typeof inn.extras === 'object' ? inn.extras : {};
     return {
-      ...fallback,
-      ...inn,
+      battingTeamId: typeof inn.battingTeamId === 'string' ? inn.battingTeamId : fallback.battingTeamId,
+      bowlingTeamId: typeof inn.bowlingTeamId === 'string' ? inn.bowlingTeamId : fallback.bowlingTeamId,
+      runs: clampInt(inn.runs, 0, 999, 0),
+      wickets: clampInt(inn.wickets, 0, 10, 0),
+      legalBalls: clampInt(inn.legalBalls, 0, MAX_LEGAL_BALLS, 0),
       extras: {
-        ...fallback.extras,
-        ...(inn.extras || {}),
+        wd: clampInt(rawExtras.wd, 0, 200, 0),
+        nb: clampInt(rawExtras.nb, 0, 200, 0),
+        bye: clampInt(rawExtras.bye, 0, 200, 0),
+        lb: clampInt(rawExtras.lb, 0, 200, 0),
+        penalty: clampInt(rawExtras.penalty, -100, 100, 0),
       },
-      batsmenStats: inn.batsmenStats || {},
-      bowlersStats: inn.bowlersStats || {},
-      outPlayers: Array.isArray(inn.outPlayers) ? inn.outPlayers : [],
-      ballLog: Array.isArray(inn.ballLog) ? inn.ballLog : [],
+      strikerId: typeof inn.strikerId === 'string' ? inn.strikerId : '',
+      nonStrikerId: typeof inn.nonStrikerId === 'string' ? inn.nonStrikerId : '',
+      bowlerId: typeof inn.bowlerId === 'string' ? inn.bowlerId : '',
+      batsmenStats:
+        inn.batsmenStats && typeof inn.batsmenStats === 'object' && !Array.isArray(inn.batsmenStats)
+          ? inn.batsmenStats
+          : {},
+      bowlersStats:
+        inn.bowlersStats && typeof inn.bowlersStats === 'object' && !Array.isArray(inn.bowlersStats)
+          ? inn.bowlersStats
+          : {},
+      outPlayers: Array.isArray(inn.outPlayers)
+        ? inn.outPlayers.filter((x) => typeof x === 'string')
+        : [],
+      ballLog: Array.isArray(inn.ballLog) ? inn.ballLog.filter((b) => b && typeof b === 'object') : [],
+      allOut: Boolean(inn.allOut),
+      completed: Boolean(inn.completed),
     };
   };
 
@@ -340,15 +376,30 @@ export function hydrateTournamentState(raw) {
   for (const mId of MATCH_ORDER) {
     const def = base.matches[mId];
     const incoming = raw.matches?.[mId];
-    if (!incoming) {
+    if (!incoming || typeof incoming !== 'object') {
       matches[mId] = def;
     } else {
+      const status = VALID_STATUSES.has(incoming.status) ? incoming.status : def.status;
+      const tossDecision = VALID_TOSS_DECISIONS.has(incoming.tossDecision)
+        ? incoming.tossDecision
+        : '';
       matches[mId] = {
         ...def,
-        ...incoming,
+        teamAId: typeof incoming.teamAId === 'string' ? incoming.teamAId : def.teamAId,
+        teamBId: typeof incoming.teamBId === 'string' ? incoming.teamBId : def.teamBId,
+        status,
+        tossWinnerId: typeof incoming.tossWinnerId === 'string' ? incoming.tossWinnerId : '',
+        tossDecision,
+        currentInnings: incoming.currentInnings === 2 ? 2 : 1,
+        target:
+          incoming.target !== null && incoming.target !== undefined
+            ? clampInt(incoming.target, 1, 999, null)
+            : null,
+        winnerId: typeof incoming.winnerId === 'string' ? incoming.winnerId : '',
+        resultText: cleanText(incoming.resultText, 140),
         innings1: hydrateInnings(incoming.innings1, def.innings1),
         innings2: hydrateInnings(incoming.innings2, def.innings2),
-        history: Array.isArray(incoming.history) ? incoming.history : [],
+        history: Array.isArray(incoming.history) ? incoming.history.slice(-40) : [],
       };
     }
   }
@@ -356,8 +407,19 @@ export function hydrateTournamentState(raw) {
   const awards = { ...base.awards };
   if (raw.awards && typeof raw.awards === 'object') {
     for (const def of AWARD_DEFINITIONS) {
-      if (raw.awards[def.key]) {
-        awards[def.key] = { ...base.awards[def.key], ...raw.awards[def.key] };
+      const incomingAward = raw.awards[def.key];
+      if (incomingAward && typeof incomingAward === 'object') {
+        awards[def.key] = {
+          ...base.awards[def.key],
+          value: cleanText(incomingAward.value, 80),
+          teamId: typeof incomingAward.teamId === 'string' ? incomingAward.teamId : '',
+          ...(def.type === 'player'
+            ? {
+                playerId:
+                  typeof incomingAward.playerId === 'string' ? incomingAward.playerId : '',
+              }
+            : {}),
+        };
       }
     }
   }
@@ -367,6 +429,6 @@ export function hydrateTournamentState(raw) {
     matches,
     liveMatchId: raw.liveMatchId && matches[raw.liveMatchId] ? raw.liveMatchId : 'm1',
     awards,
-    lastUpdated: raw.lastUpdated || Date.now(),
+    lastUpdated: Number.isFinite(Number(raw.lastUpdated)) ? Number(raw.lastUpdated) : Date.now(),
   };
 }

@@ -58,14 +58,20 @@ function GroupTableCard({ title, badgeColor, rows }) {
                       )}
                     </div>
                   </td>
-                  <td className="px-3 py-3 text-center font-medium text-slate-300">{row.played}</td>
-                  <td className="px-3 py-3 text-center font-bold text-emerald-300">{row.won}</td>
-                  <td className="px-3 py-3 text-center font-semibold text-red-300">{row.lost}</td>
-                  <td className="px-3 py-3 text-center font-display text-base font-bold text-yellow-400">
+                  <td className="px-3 py-3 text-center font-medium tabular-nums text-slate-300">
+                    {row.played}
+                  </td>
+                  <td className="px-3 py-3 text-center font-bold tabular-nums text-emerald-300">
+                    {row.won}
+                  </td>
+                  <td className="px-3 py-3 text-center font-semibold tabular-nums text-red-300">
+                    {row.lost}
+                  </td>
+                  <td className="px-3 py-3 text-center font-display text-base font-bold tabular-nums text-yellow-400">
                     {row.points}
                   </td>
                   <td
-                    className={`px-4 py-3 text-right font-mono text-xs font-bold ${
+                    className={`px-4 py-3 text-right font-mono text-xs font-bold tabular-nums ${
                       row.nrr > 0
                         ? 'text-emerald-300'
                         : row.nrr < 0

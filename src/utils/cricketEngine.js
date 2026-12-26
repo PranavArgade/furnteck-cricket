@@ -81,19 +81,26 @@ export function getMaxWicketsForTeam(teams, teamId) {
  * Analyze 2/1/1/1 Bowling Rule for an innings:
  * - Max 2 overs (12 legal balls) for any single bowler
  * - At most ONE bowler may exceed 1 over (> 6 legal balls) in an innings
+ * - Max 4 bowlers per innings (2/1/1/1 format)
+ * - Same bowler cannot bowl consecutive overs
  */
 export function analyzeBowlingRule(innings, teams) {
   const stats = innings?.bowlersStats || {};
   const bowlingTeamId = innings?.bowlingTeamId;
   const bowlersOverOne = [];
   const bowlersExceedingTwo = [];
+  const distinctBowlersUsed = [];
   const warnings = [];
 
   for (const [playerId, s] of Object.entries(stats)) {
     const balls = s?.balls || 0;
+    const totalActivity = balls + (s?.wides || 0) + (s?.noBalls || 0);
     const player = getPlayerById(teams, bowlingTeamId, playerId);
     const label = player ? formatPlayerDisplay(player) : playerId;
 
+    if (totalActivity > 0) {
+      distinctBowlersUsed.push({ playerId, label, balls });
+    }
     if (balls > 12) {
       bowlersExceedingTwo.push({ playerId, label, balls });
     }
@@ -122,12 +129,35 @@ export function analyzeBowlingRule(innings, teams) {
     });
   }
 
-  // Proactive alert for currently selected bowler BEFORE they bowl an illegal ball
+  if (distinctBowlersUsed.length > 4) {
+    warnings.push({
+      severity: 'warning',
+      code: 'TOO_MANY_BOWLERS',
+      message: `2/1/1/1 Notice: ${distinctBowlersUsed.length} bowlers used in this innings (standard rule is 4 bowlers: 2/1/1/1).`,
+    });
+  }
+
+  // Proactive alerts for currently selected bowler BEFORE they bowl the next ball
   const currentBowlerId = innings?.bowlerId;
-  if (currentBowlerId) {
+  const legalBalls = innings?.legalBalls || 0;
+  const ballLog = innings?.ballLog || [];
+
+  if (currentBowlerId && legalBalls < MAX_LEGAL_BALLS) {
     const currentBalls = stats[currentBowlerId]?.balls || 0;
     const player = getPlayerById(teams, bowlingTeamId, currentBowlerId);
     const label = player ? formatPlayerDisplay(player) : 'Current bowler';
+
+    // Consecutive over check when an over has just finished
+    if (legalBalls > 0 && legalBalls % 6 === 0) {
+      const lastLegal = [...ballLog].reverse().find((b) => b.isLegalBall);
+      if (lastLegal && lastLegal.bowlerId === currentBowlerId) {
+        warnings.push({
+          severity: 'warning',
+          code: 'CONSECUTIVE_OVER',
+          message: `Over ${legalBalls / 6} complete! ${label} cannot bowl consecutive overs — select a different bowler.`,
+        });
+      }
+    }
 
     if (currentBalls === 12) {
       warnings.push({
@@ -154,6 +184,7 @@ export function analyzeBowlingRule(innings, teams) {
     warnings,
     bowlersOverOne,
     bowlersExceedingTwo,
+    distinctBowlersUsed,
   };
 }
 
@@ -170,13 +201,13 @@ function createUndoSnapshot(match) {
  */
 export function applyTossToMatch(match, tossWinnerId, tossDecision) {
   const next = structuredClone(match);
-  next.tossWinnerId = tossWinnerId;
-  next.tossDecision = tossDecision;
+  next.tossWinnerId = tossWinnerId || '';
+  next.tossDecision = tossWinnerId ? tossDecision || '' : '';
 
-  if (tossWinnerId && tossDecision && next.teamAId && next.teamBId) {
-    const otherTeamId = tossWinnerId === next.teamAId ? next.teamBId : next.teamAId;
-    const batFirstId = tossDecision === 'Bat' ? tossWinnerId : otherTeamId;
-    const bowlFirstId = tossDecision === 'Bat' ? otherTeamId : tossWinnerId;
+  if (next.tossWinnerId && next.tossDecision && next.teamAId && next.teamBId) {
+    const otherTeamId = next.tossWinnerId === next.teamAId ? next.teamBId : next.teamAId;
+    const batFirstId = next.tossDecision === 'Bat' ? next.tossWinnerId : otherTeamId;
+    const bowlFirstId = next.tossDecision === 'Bat' ? otherTeamId : next.tossWinnerId;
 
     // Only auto-reassign innings teams if no deliveries have been bowled yet
     const hasBalls =
@@ -206,6 +237,11 @@ export function applyTossToMatch(match, tossWinnerId, tossDecision) {
  * }
  */
 export function recordDelivery(match, delivery, teams) {
+  const activeBefore = getActiveInnings(match);
+  if (match.status === 'Completed') return match;
+  if (activeBefore.legalBalls >= MAX_LEGAL_BALLS || activeBefore.allOut) return match;
+  if (match.currentInnings === 2 && match.target && activeBefore.runs >= match.target) return match;
+
   const next = structuredClone(match);
   const snapshot = createUndoSnapshot(match);
   next.history = [...(match.history || []).slice(-39), snapshot];
@@ -393,8 +429,9 @@ export function recordDelivery(match, delivery, teams) {
     wicketType: delivery.wicketType || null,
   });
 
-  // Auto-strike rotation on odd runs (for non-wicket deliveries)
-  if (type !== 'WICKET' && runsForStrikeRotation % 2 === 1) {
+  // Auto-strike rotation on odd runs (1, 3, etc. -> swap; 0, 2, 4, 6 -> same strike)
+  const canRotateStrike = Boolean(inn.strikerId && inn.nonStrikerId);
+  if (type !== 'WICKET' && runsForStrikeRotation % 2 === 1 && canRotateStrike) {
     const temp = inn.strikerId;
     inn.strikerId = inn.nonStrikerId;
     inn.nonStrikerId = temp;
@@ -599,7 +636,8 @@ export function calculatePointsTable(tournament) {
   for (const row of Object.values(tableMap)) {
     const forRate = row.oversFaced > 0 ? row.runsScored / row.oversFaced : 0;
     const againstRate = row.oversBowled > 0 ? row.runsConceded / row.oversBowled : 0;
-    row.nrr = row.played > 0 ? Number((forRate - againstRate).toFixed(3)) : 0;
+    const rawNrr = forRate - againstRate;
+    row.nrr = row.played > 0 && Number.isFinite(rawNrr) ? Number(rawNrr.toFixed(3)) : 0;
   }
 
   const sortRows = (rows) =>
