@@ -186,16 +186,8 @@ export default function MatchScorecardModal({ match, teams, onClose }) {
 
   const teamA = teams?.[match.teamAId];
   const teamB = teams?.[match.teamBId];
-  const impactA = getPlayerById(
-    teams,
-    match.teamAId,
-    match.impactPlayerAId || teamA?.impactPlayerId
-  );
-  const impactB = getPlayerById(
-    teams,
-    match.teamBId,
-    match.impactPlayerBId || teamB?.impactPlayerId
-  );
+  const impactA = getPlayerById(teams, match.teamAId, teamA?.impactPlayerId);
+  const impactB = getPlayerById(teams, match.teamBId, teamB?.impactPlayerId);
 
   return (
     <div

@@ -329,6 +329,12 @@ function cleanText(val, maxLen = 120) {
 const VALID_STATUSES = new Set(['Upcoming', 'Live', 'Completed']);
 const VALID_TOSS_DECISIONS = new Set(['', 'Bat', 'Bowl']);
 
+function toArray(val) {
+  if (Array.isArray(val)) return val;
+  if (val && typeof val === 'object') return Object.values(val);
+  return [];
+}
+
 /**
  * Hydrates and sanitizes state returned from Firebase RTDB or localStorage so missing
  * empty arrays/objects stripped by Firebase or malformed values never break rendering or scoring.
@@ -342,28 +348,30 @@ export function hydrateTournamentState(raw) {
     for (const teamId of Object.keys(base.teams)) {
       const incomingTeam = raw.teams[teamId];
       if (incomingTeam && typeof incomingTeam === 'object') {
-        const basePlayers = base.teams[teamId].players;
-        const baseIds = new Set(basePlayers.map((p) => p.id));
+        const removedIds = new Set(
+          toArray(incomingTeam.removedPlayerIds).filter((x) => typeof x === 'string')
+        );
+        const basePlayers = base.teams[teamId].players.filter((p) => !removedIds.has(p.id));
+        const baseIds = new Set(base.teams[teamId].players.map((p) => p.id));
 
-        // Preserve any custom players added by Sports Committee while always keeping updated base roster (without shirt size)
-        const extraPlayers = Array.isArray(incomingTeam.players)
-          ? incomingTeam.players
-              .filter(
-                (p) =>
-                  p &&
-                  typeof p === 'object' &&
-                  typeof p.id === 'string' &&
-                  p.id.trim().length > 0 &&
-                  !baseIds.has(p.id)
-              )
-              .slice(0, 25)
-              .map((p) => ({
-                id: cleanText(p.id, 40),
-                jersey: cleanText(String(p.jersey ?? ''), 8) || '0',
-                name: cleanText(p.name, 40) || 'PLAYER',
-                isCustom: true,
-              }))
-          : [];
+        // Preserve any custom players added by Sports Committee (supports both Array and Firebase object-map shapes)
+        const extraPlayers = toArray(incomingTeam.players)
+          .filter(
+            (p) =>
+              p &&
+              typeof p === 'object' &&
+              typeof p.id === 'string' &&
+              p.id.trim().length > 0 &&
+              !baseIds.has(p.id) &&
+              !removedIds.has(p.id)
+          )
+          .slice(0, 25)
+          .map((p) => ({
+            id: cleanText(p.id, 40),
+            jersey: cleanText(String(p.jersey ?? ''), 8) || 'IP',
+            name: cleanText(p.name, 40) || 'PLAYER',
+            isCustom: true,
+          }));
 
         const mergedPlayers = [...basePlayers, ...extraPlayers];
         const validPlayerIds = new Set(mergedPlayers.map((p) => p.id));
@@ -379,6 +387,7 @@ export function hydrateTournamentState(raw) {
           shortName: cleanText(incomingTeam.shortName, 8) || base.teams[teamId].shortName,
           logo: base.teams[teamId].logo,
           impactPlayerId,
+          removedPlayerIds: Array.from(removedIds),
           players: mergedPlayers,
         };
       }
@@ -416,10 +425,8 @@ export function hydrateTournamentState(raw) {
         inn.fielderStats && typeof inn.fielderStats === 'object' && !Array.isArray(inn.fielderStats)
           ? inn.fielderStats
           : {},
-      outPlayers: Array.isArray(inn.outPlayers)
-        ? inn.outPlayers.filter((x) => typeof x === 'string')
-        : [],
-      ballLog: Array.isArray(inn.ballLog) ? inn.ballLog.filter((b) => b && typeof b === 'object') : [],
+      outPlayers: toArray(inn.outPlayers).filter((x) => typeof x === 'string'),
+      ballLog: toArray(inn.ballLog).filter((b) => b && typeof b === 'object'),
       allOut: Boolean(inn.allOut),
       completed: Boolean(inn.completed),
     };
@@ -458,7 +465,7 @@ export function hydrateTournamentState(raw) {
         resultText: cleanText(incoming.resultText, 140),
         innings1: hydrateInnings(incoming.innings1, def.innings1),
         innings2: hydrateInnings(incoming.innings2, def.innings2),
-        history: Array.isArray(incoming.history) ? incoming.history.slice(-40) : [],
+        history: toArray(incoming.history).slice(-40),
       };
     }
   }

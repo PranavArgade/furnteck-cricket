@@ -30,7 +30,7 @@ import {
   switchToSecondInnings,
   undoLastBall,
 } from '../../utils/cricketEngine';
-import { saveLiveMatchId, saveMatchUpdate, saveTeamUpdate } from '../../services/tournamentWriter';
+import { saveLiveMatchId, saveMatchUpdate } from '../../services/tournamentWriter';
 import BallBadge from '../BallBadge';
 import TeamLogo from '../TeamLogo';
 import WicketModal from './WicketModal';
@@ -44,9 +44,6 @@ export default function AdminScorerTab({ tournament, onToast }) {
   const [pendingExtra, setPendingExtra] = useState(null);
   const [showEndConfirm, setShowEndConfirm] = useState(false);
   const [showOfficialsPanel, setShowOfficialsPanel] = useState(false);
-  const [manualImpactSlot, setManualImpactSlot] = useState(null); // null | 'A' | 'B'
-  const [manualImpactName, setManualImpactName] = useState('');
-  const [manualImpactJersey, setManualImpactJersey] = useState('');
 
   const match = matches[selectedMatchId] || matches.m1;
   const [umpire1Input, setUmpire1Input] = useState(match.umpire1 || '');
@@ -60,28 +57,28 @@ export default function AdminScorerTab({ tournament, onToast }) {
   const activeInnKey = getActiveInningsKey(match);
   const activeInn = getActiveInnings(match);
 
-  const teamA = teams[match.teamAId];
-  const teamB = teams[match.teamBId];
   const battingTeam = teams[activeInn.battingTeamId];
   const bowlingTeam = teams[activeInn.bowlingTeamId];
   const battingPlayers = battingTeam?.players || [];
   const bowlingPlayers = bowlingTeam?.players || [];
   const outSet = new Set(activeInn.outPlayers || []);
 
-  const effectiveImpactA = match.impactPlayerAId || teamA?.impactPlayerId || '';
-  const effectiveImpactB = match.impactPlayerBId || teamB?.impactPlayerId || '';
-  const battingImpactId =
-    activeInn.battingTeamId === match.teamAId
-      ? effectiveImpactA
-      : activeInn.battingTeamId === match.teamBId
-      ? effectiveImpactB
-      : battingTeam?.impactPlayerId || '';
-  const bowlingImpactId =
-    activeInn.bowlingTeamId === match.teamAId
-      ? effectiveImpactA
-      : activeInn.bowlingTeamId === match.teamBId
-      ? effectiveImpactB
-      : bowlingTeam?.impactPlayerId || '';
+  // Impact Players are managed exclusively in Squads & Impact
+  const battingImpactId = battingTeam?.impactPlayerId || '';
+  const bowlingImpactId = bowlingTeam?.impactPlayerId || '';
+
+  // Put Impact Player first in Striker / Non-Striker / Bowler dropdowns so they are immediately visible
+  const sortedBattingPlayers = [...battingPlayers].sort((a, b) => {
+    if (a.id === battingImpactId) return -1;
+    if (b.id === battingImpactId) return 1;
+    return 0;
+  });
+  const sortedBowlingPlayers = [...bowlingPlayers].sort((a, b) => {
+    if (a.id === bowlingImpactId) return -1;
+    if (b.id === bowlingImpactId) return 1;
+    return 0;
+  });
+  const battingImpactPlayer = battingPlayers.find((p) => p.id === battingImpactId) || null;
 
   const bowlingRule = analyzeBowlingRule(activeInn, teams);
   const lastSix = getLastBalls(activeInn, 6);
@@ -122,50 +119,6 @@ export default function AdminScorerTab({ tournament, onToast }) {
     next.umpire1 = umpire1Input.trim().slice(0, 60);
     next.umpire2 = umpire2Input.trim().slice(0, 60);
     await persistMatch(next, 'Match umpires updated live!');
-  };
-
-  const handleMatchImpactChange = async (field, playerId) => {
-    const next = structuredClone(match);
-    next[field] = playerId;
-    await persistMatch(next, 'Match Impact Player updated ⚡');
-  };
-
-  const handleAddManualImpactForMatch = async (e) => {
-    e.preventDefault();
-    const targetTeam = manualImpactSlot === 'A' ? teamA : teamB;
-    const matchField = manualImpactSlot === 'A' ? 'impactPlayerAId' : 'impactPlayerBId';
-    if (!targetTeam) return;
-
-    const cleanName = manualImpactName.trim().toUpperCase().slice(0, 40);
-    const cleanJersey = manualImpactJersey.trim().replace(/^#/, '').slice(0, 8) || 'IP';
-    if (!cleanName) {
-      onToast('Enter the Impact Player name first.', 'error');
-      return;
-    }
-
-    try {
-      const nextTeam = structuredClone(targetTeam);
-      const newPlayer = {
-        id: `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
-        jersey: cleanJersey,
-        name: cleanName,
-        isCustom: true,
-      };
-      nextTeam.players = [...(nextTeam.players || []), newPlayer];
-      nextTeam.impactPlayerId = newPlayer.id;
-      await saveTeamUpdate(nextTeam.id, nextTeam);
-
-      const nextMatch = structuredClone(match);
-      nextMatch[matchField] = newPlayer.id;
-      await saveMatchUpdate(nextMatch.id, nextMatch);
-
-      setManualImpactSlot(null);
-      setManualImpactName('');
-      setManualImpactJersey('');
-      onToast(`Added ${targetTeam.name} Impact Player: #${cleanJersey} ${cleanName} ⚡`);
-    } catch (err) {
-      onToast(`Failed to add Impact Player: ${err.message}`, 'error');
-    }
   };
 
   const handlePlayerFieldChange = async (field, value) => {
@@ -400,7 +353,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
           </div>
         </div>
 
-        {/* Collapsible Umpires & Match Impact Players */}
+        {/* Collapsible Match Umpires (Manual Entry Only) */}
         <div className="mt-3 border-t border-slate-200 pt-3">
           <button
             type="button"
@@ -410,7 +363,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
             <span className="flex min-w-0 items-center gap-2">
               <Shield className="h-4 w-4 shrink-0 text-orange-500" />
               <span className="truncate">
-                Umpires &amp; Impact Players
+                Match Umpires
                 {(match.umpire1 || match.umpire2) && (
                   <span className="ml-2 font-normal text-slate-500">
                     ({[match.umpire1, match.umpire2].filter(Boolean).join(' • ')})
@@ -426,8 +379,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
           </button>
 
           {showOfficialsPanel && (
-            <div className="mt-3 space-y-3 rounded-2xl border border-orange-200/80 bg-orange-50/40 p-3.5">
-              {/* Manual Umpire 1 & Umpire 2 */}
+            <div className="mt-3 rounded-2xl border border-orange-200/80 bg-orange-50/40 p-3.5">
               <form onSubmit={handleSaveUmpires} className="space-y-2.5">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-orange-700">
                   Match Umpires (Manual Entry)
@@ -464,121 +416,6 @@ export default function AdminScorerTab({ tournament, onToast }) {
                   </div>
                 </div>
               </form>
-
-              {/* Match Impact Player Selectors + Manual Add */}
-              {teamsAssigned && (
-                <div className="border-t border-orange-200/70 pt-3">
-                  <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-orange-700">
-                    <Zap className="h-3.5 w-3.5" />
-                    Match Impact Players
-                  </p>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <div>
-                      <div className="mb-1 flex items-center justify-between gap-1">
-                        <label className="text-[10px] font-semibold text-slate-600">
-                          {teamA?.name} Impact Player
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setManualImpactSlot((prev) => (prev === 'A' ? null : 'A'));
-                            setManualImpactName('');
-                            setManualImpactJersey('');
-                          }}
-                          className="rounded-md bg-orange-500 px-2 py-0.5 text-[10px] font-extrabold text-white hover:bg-orange-600"
-                        >
-                          + Add New
-                        </button>
-                      </div>
-                      <select
-                        value={effectiveImpactA}
-                        onChange={(e) =>
-                          handleMatchImpactChange('impactPlayerAId', e.target.value)
-                        }
-                        className="h-11 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 outline-none focus:border-orange-500"
-                      >
-                        <option value="">None Selected</option>
-                        {(teamA?.players || []).map((p) => (
-                          <option key={p.id} value={p.id}>
-                            ⚡ #{p.jersey} {p.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <div className="mb-1 flex items-center justify-between gap-1">
-                        <label className="text-[10px] font-semibold text-slate-600">
-                          {teamB?.name} Impact Player
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setManualImpactSlot((prev) => (prev === 'B' ? null : 'B'));
-                            setManualImpactName('');
-                            setManualImpactJersey('');
-                          }}
-                          className="rounded-md bg-orange-500 px-2 py-0.5 text-[10px] font-extrabold text-white hover:bg-orange-600"
-                        >
-                          + Add New
-                        </button>
-                      </div>
-                      <select
-                        value={effectiveImpactB}
-                        onChange={(e) =>
-                          handleMatchImpactChange('impactPlayerBId', e.target.value)
-                        }
-                        className="h-11 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 outline-none focus:border-orange-500"
-                      >
-                        <option value="">None Selected</option>
-                        {(teamB?.players || []).map((p) => (
-                          <option key={p.id} value={p.id}>
-                            ⚡ #{p.jersey} {p.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  {manualImpactSlot && (
-                    <form
-                      onSubmit={handleAddManualImpactForMatch}
-                      className="mt-2.5 rounded-xl border border-orange-300 bg-white p-2.5"
-                    >
-                      <p className="mb-2 text-[11px] font-bold text-orange-700">
-                        Add Manual Impact Player for{' '}
-                        {manualImpactSlot === 'A' ? teamA?.name : teamB?.name}
-                      </p>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                        <input
-                          type="text"
-                          autoFocus
-                          maxLength={40}
-                          value={manualImpactName}
-                          onChange={(e) => setManualImpactName(e.target.value)}
-                          placeholder="Enter Player Name"
-                          className="h-10 rounded-lg border border-slate-300 px-2.5 text-xs font-bold uppercase text-slate-900 outline-none focus:border-orange-500 sm:col-span-6"
-                          required
-                        />
-                        <input
-                          type="text"
-                          maxLength={8}
-                          value={manualImpactJersey}
-                          onChange={(e) => setManualImpactJersey(e.target.value)}
-                          placeholder="Jersey # (opt)"
-                          className="h-10 rounded-lg border border-slate-300 px-2.5 text-xs font-bold text-orange-600 outline-none focus:border-orange-500 sm:col-span-3"
-                        />
-                        <button
-                          type="submit"
-                          className="h-10 rounded-lg bg-orange-500 px-3 text-xs font-extrabold text-white hover:bg-orange-600 sm:col-span-3"
-                        >
-                          Add &amp; Set
-                        </button>
-                      </div>
-                    </form>
-                  )}
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -741,7 +578,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
               className="h-11 w-full rounded-xl border border-orange-300 bg-white px-2.5 text-xs font-bold text-slate-900 outline-none focus:border-orange-500"
             >
               <option value="">Select Striker...</option>
-              {battingPlayers.map((p) => {
+              {sortedBattingPlayers.map((p) => {
                 const st = activeInn.batsmenStats?.[p.id];
                 const isOut = outSet.has(p.id);
                 const isImpact = battingImpactId === p.id;
@@ -751,7 +588,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
                     value={p.id}
                     disabled={isOut || p.id === activeInn.nonStrikerId}
                   >
-                    {isImpact ? '⚡ ' : ''}
+                    {isImpact ? '⚡ [IMPACT] ' : ''}
                     {formatPlayerDisplay(p)}
                     {st ? ` (${st.runs}/${st.balls})` : ''}
                     {isOut ? ' [OUT]' : ''}
@@ -787,7 +624,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
               className="h-11 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 outline-none focus:border-orange-500"
             >
               <option value="">Select Non-Striker...</option>
-              {battingPlayers.map((p) => {
+              {sortedBattingPlayers.map((p) => {
                 const st = activeInn.batsmenStats?.[p.id];
                 const isOut = outSet.has(p.id);
                 const isImpact = battingImpactId === p.id;
@@ -797,7 +634,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
                     value={p.id}
                     disabled={isOut || p.id === activeInn.strikerId}
                   >
-                    {isImpact ? '⚡ ' : ''}
+                    {isImpact ? '⚡ [IMPACT] ' : ''}
                     {formatPlayerDisplay(p)}
                     {st ? ` (${st.runs}/${st.balls})` : ''}
                     {isOut ? ' [OUT]' : ''}
@@ -807,6 +644,44 @@ export default function AdminScorerTab({ tournament, onToast }) {
             </select>
           </div>
         </div>
+
+        {/* Quick Impact Player Send-In Bar for Batting Team */}
+        {teamsAssigned && battingImpactPlayer && !outSet.has(battingImpactPlayer.id) && (
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2">
+            <span className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-orange-800">
+              <Zap className="h-3.5 w-3.5 shrink-0 fill-orange-500 text-orange-500" />
+              <span className="truncate">
+                Impact Player: {formatPlayerDisplay(battingImpactPlayer)}
+              </span>
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                disabled={
+                  activeInn.strikerId === battingImpactPlayer.id ||
+                  activeInn.nonStrikerId === battingImpactPlayer.id
+                }
+                onClick={() => handlePlayerFieldChange('strikerId', battingImpactPlayer.id)}
+                className="min-h-[32px] rounded-lg bg-orange-500 px-2.5 text-[11px] font-extrabold text-white transition hover:bg-orange-600 disabled:opacity-40"
+              >
+                {activeInn.strikerId === battingImpactPlayer.id ? 'On Strike' : 'Set Striker'}
+              </button>
+              <button
+                type="button"
+                disabled={
+                  activeInn.nonStrikerId === battingImpactPlayer.id ||
+                  activeInn.strikerId === battingImpactPlayer.id
+                }
+                onClick={() => handlePlayerFieldChange('nonStrikerId', battingImpactPlayer.id)}
+                className="min-h-[32px] rounded-lg border border-orange-300 bg-white px-2.5 text-[11px] font-extrabold text-orange-700 transition hover:bg-orange-100 disabled:opacity-40"
+              >
+                {activeInn.nonStrikerId === battingImpactPlayer.id
+                  ? 'Non-Striker'
+                  : 'Set Non-Striker'}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Bowler Selector */}
         <div className="mt-3">
@@ -825,7 +700,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
             className="h-11 w-full rounded-xl border border-red-200 bg-white px-2.5 text-xs font-bold text-slate-900 outline-none focus:border-orange-500"
           >
             <option value="">Select Bowler...</option>
-            {bowlingPlayers.map((p) => {
+            {sortedBowlingPlayers.map((p) => {
               const st = activeInn.bowlersStats?.[p.id];
               const isImpact = bowlingImpactId === p.id;
               const ovText = st
@@ -833,7 +708,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
                 : ' — 0.0 ov';
               return (
                 <option key={p.id} value={p.id}>
-                  {isImpact ? '⚡ ' : ''}
+                  {isImpact ? '⚡ [IMPACT] ' : ''}
                   {formatPlayerDisplay(p)}
                   {ovText}
                 </option>
@@ -1027,6 +902,8 @@ export default function AdminScorerTab({ tournament, onToast }) {
           innings={activeInn}
           battingTeam={battingTeam}
           bowlingTeam={bowlingTeam}
+          battingImpactId={battingImpactId}
+          bowlingImpactId={bowlingImpactId}
           onConfirm={handleScoreDelivery}
           onClose={() => setShowWicketModal(false)}
         />

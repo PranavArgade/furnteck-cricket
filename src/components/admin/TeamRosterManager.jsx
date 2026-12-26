@@ -81,17 +81,25 @@ export default function TeamRosterManager({ tournament, onToast }) {
     }
   };
 
-  const handleRemoveCustomPlayer = async (player) => {
+  const handleDeletePlayer = async (player) => {
     try {
       const nextTeam = structuredClone(team);
       nextTeam.players = nextTeam.players.filter((p) => p.id !== player.id);
+      if (!player.isCustom) {
+        const prevRemoved = Array.isArray(nextTeam.removedPlayerIds)
+          ? nextTeam.removedPlayerIds
+          : [];
+        if (!prevRemoved.includes(player.id)) {
+          nextTeam.removedPlayerIds = [...prevRemoved, player.id];
+        }
+      }
       if (nextTeam.impactPlayerId === player.id) {
         nextTeam.impactPlayerId = '';
       }
       await saveTeamUpdate(nextTeam.id, nextTeam);
-      onToast(`Removed #${player.jersey} ${player.name} from ${nextTeam.name}`);
+      onToast(`Deleted #${player.jersey} ${player.name} from ${nextTeam.name}`);
     } catch (err) {
-      onToast(`Failed to remove player: ${err.message}`, 'error');
+      onToast(`Failed to delete player: ${err.message}`, 'error');
     }
   };
 
@@ -331,17 +339,15 @@ export default function TeamRosterManager({ tournament, onToast }) {
                     <span>{isImpact ? 'Impact' : 'Set Impact'}</span>
                   </button>
 
-                  {p.isCustom && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveCustomPlayer(p)}
-                      className="flex h-[38px] w-[38px] items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 transition hover:bg-red-600 hover:text-white active:scale-95"
-                      title={`Remove ${p.name}`}
-                      aria-label={`Remove ${p.name}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePlayer(p)}
+                    className="flex h-[38px] w-[38px] items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 transition hover:bg-red-600 hover:text-white active:scale-95"
+                    title={`Delete ${p.name}`}
+                    aria-label={`Delete ${p.name}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
             );

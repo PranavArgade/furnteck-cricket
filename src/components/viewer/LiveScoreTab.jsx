@@ -164,16 +164,10 @@ export default function LiveScoreTab({ tournament, onOpenScorecard }) {
   const teamAObj = teams[heroMatch.teamAId];
   const teamBObj = teams[heroMatch.teamBId];
 
-  const impactA = getPlayerById(
-    teams,
-    heroMatch.teamAId,
-    heroMatch.impactPlayerAId || teamAObj?.impactPlayerId
-  );
-  const impactB = getPlayerById(
-    teams,
-    heroMatch.teamBId,
-    heroMatch.impactPlayerBId || teamBObj?.impactPlayerId
-  );
+  const impactA = getPlayerById(teams, heroMatch.teamAId, teamAObj?.impactPlayerId);
+  const impactB = getPlayerById(teams, heroMatch.teamBId, teamBObj?.impactPlayerId);
+  const battingImpactId = teams[activeInn.battingTeamId]?.impactPlayerId || '';
+  const bowlingImpactId = teams[activeInn.bowlingTeamId]?.impactPlayerId || '';
   const hasUmpires = Boolean(heroMatch.umpire1 || heroMatch.umpire2);
   const hasImpactPlayers = Boolean(impactA || impactB);
 
@@ -379,6 +373,11 @@ export default function LiveScoreTab({ tournament, onOpenScorecard }) {
                     <span className="truncate text-xs font-bold text-slate-900 sm:text-sm">
                       {striker ? formatPlayerDisplay(striker) : 'Striker TBD'}
                     </span>
+                    {striker && striker.id === battingImpactId && (
+                      <span className="shrink-0 rounded bg-orange-100 px-1 py-0.5 text-[9px] font-black uppercase text-orange-700">
+                        ⚡ IP
+                      </span>
+                    )}
                     <span className="text-xs font-black text-orange-500">*</span>
                   </div>
                   <span className="font-display shrink-0 text-xs font-bold tabular-nums text-orange-600 sm:text-sm">
@@ -396,6 +395,11 @@ export default function LiveScoreTab({ tournament, onOpenScorecard }) {
                     <span className="truncate text-xs font-medium text-slate-600 sm:text-sm">
                       {nonStriker ? formatPlayerDisplay(nonStriker) : 'Non-Striker TBD'}
                     </span>
+                    {nonStriker && nonStriker.id === battingImpactId && (
+                      <span className="shrink-0 rounded bg-orange-100 px-1 py-0.5 text-[9px] font-black uppercase text-orange-700">
+                        ⚡ IP
+                      </span>
+                    )}
                   </div>
                   <span className="font-display shrink-0 text-xs font-semibold tabular-nums text-slate-700 sm:text-sm">
                     {nonStrikerStats.runs}
@@ -413,9 +417,16 @@ export default function LiveScoreTab({ tournament, onOpenScorecard }) {
                   <span>O • R • W</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs font-bold text-slate-900 sm:text-sm">
-                    {bowler ? formatPlayerDisplay(bowler) : 'Bowler TBD'}
-                  </span>
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-xs font-bold text-slate-900 sm:text-sm">
+                      {bowler ? formatPlayerDisplay(bowler) : 'Bowler TBD'}
+                    </span>
+                    {bowler && bowler.id === bowlingImpactId && (
+                      <span className="shrink-0 rounded bg-orange-100 px-1 py-0.5 text-[9px] font-black uppercase text-orange-700">
+                        ⚡ IP
+                      </span>
+                    )}
+                  </div>
                   <span className="font-display shrink-0 text-xs font-bold tabular-nums text-red-600 sm:text-sm">
                     {formatOvers(bowlerStats.balls)} - {bowlerStats.runs} - {bowlerStats.wickets}
                   </span>

@@ -4,14 +4,26 @@ import { formatPlayerDisplay } from '../../utils/cricketEngine';
 
 const DISMISSAL_TYPES = ['Bowled', 'Caught', 'Run Out', 'Stumped', 'LBW', 'Hit Wicket'];
 
-export default function WicketModal({ innings, battingTeam, bowlingTeam, onConfirm, onClose }) {
+export default function WicketModal({
+  innings,
+  battingTeam,
+  bowlingTeam,
+  battingImpactId = '',
+  bowlingImpactId = '',
+  onConfirm,
+  onClose,
+}) {
   const [wicketType, setWicketType] = useState('Bowled');
   const [dismissedWho, setDismissedWho] = useState('striker');
   const [runOutRuns, setRunOutRuns] = useState(0);
   const [fielderId, setFielderId] = useState('');
 
   const players = battingTeam?.players || [];
-  const fielders = bowlingTeam?.players || [];
+  const fielders = [...(bowlingTeam?.players || [])].sort((a, b) => {
+    if (a.id === bowlingImpactId) return -1;
+    if (b.id === bowlingImpactId) return 1;
+    return 0;
+  });
   const needsFielder =
     wicketType === 'Caught' || wicketType === 'Run Out' || wicketType === 'Stumped';
   const outSet = new Set(innings.outPlayers || []);
@@ -23,9 +35,13 @@ export default function WicketModal({ innings, battingTeam, bowlingTeam, onConfi
   const remainingNotOutId =
     dismissedPlayerId === innings.strikerId ? innings.nonStrikerId : innings.strikerId;
 
-  const availableNextBatters = players.filter(
-    (p) => !outSet.has(p.id) && p.id !== dismissedPlayerId && p.id !== remainingNotOutId
-  );
+  const availableNextBatters = players
+    .filter((p) => !outSet.has(p.id) && p.id !== dismissedPlayerId && p.id !== remainingNotOutId)
+    .sort((a, b) => {
+      if (a.id === battingImpactId) return -1;
+      if (b.id === battingImpactId) return 1;
+      return 0;
+    });
 
   const [nextBatsmanId, setNextBatsmanId] = useState(availableNextBatters[0]?.id || '');
 
@@ -194,7 +210,7 @@ export default function WicketModal({ innings, battingTeam, bowlingTeam, onConfi
                 <option value="">Select Fielder ({bowlingTeam?.name || 'Fielding Team'})...</option>
                 {fielders.map((f) => (
                   <option key={f.id} value={f.id}>
-                    #{f.jersey} {f.name}
+                    {f.id === bowlingImpactId ? '⚡ [IMPACT] ' : ''}#{f.jersey} {f.name}
                   </option>
                 ))}
               </select>
@@ -222,7 +238,7 @@ export default function WicketModal({ innings, battingTeam, bowlingTeam, onConfi
               </option>
               {availableNextBatters.map((p) => (
                 <option key={p.id} value={p.id}>
-                  #{p.jersey} {p.name}
+                  {p.id === battingImpactId ? '⚡ [IMPACT] ' : ''}#{p.jersey} {p.name}
                 </option>
               ))}
             </select>
