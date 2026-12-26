@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Calendar, Clock, Trophy, ChevronRight, Shield } from 'lucide-react';
 import { MATCH_ORDER } from '../../data/tournamentData';
 import { formatOvers, getTeamName } from '../../utils/cricketEngine';
+import TeamLogo from '../TeamLogo';
 
 const FILTERS = [
   { id: 'ALL', label: 'All (9)' },
@@ -133,14 +134,21 @@ export default function ScheduleTab({ tournament, onOpenScorecard }) {
 
               {/* Matchup & Scores */}
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4">
-                <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
-                  <span
-                    className={`truncate text-sm font-bold ${
-                      match.winnerId === match.teamAId ? 'text-orange-600' : 'text-slate-900'
-                    }`}
-                  >
-                    {teamAName}
-                  </span>
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <TeamLogo
+                      team={teams[match.teamAId]}
+                      fallbackText={match.teamAPlaceholder}
+                      size="sm"
+                    />
+                    <span
+                      className={`truncate text-sm font-bold ${
+                        match.winnerId === match.teamAId ? 'text-orange-600' : 'text-slate-900'
+                      }`}
+                    >
+                      {teamAName}
+                    </span>
+                  </div>
                   {scoreA && (
                     <span className="font-display ml-2 shrink-0 text-sm font-bold tabular-nums text-orange-600">
                       {scoreA}
@@ -148,14 +156,21 @@ export default function ScheduleTab({ tournament, onOpenScorecard }) {
                   )}
                 </div>
 
-                <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
-                  <span
-                    className={`truncate text-sm font-bold ${
-                      match.winnerId === match.teamBId ? 'text-orange-600' : 'text-slate-900'
-                    }`}
-                  >
-                    {teamBName}
-                  </span>
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <TeamLogo
+                      team={teams[match.teamBId]}
+                      fallbackText={match.teamBPlaceholder}
+                      size="sm"
+                    />
+                    <span
+                      className={`truncate text-sm font-bold ${
+                        match.winnerId === match.teamBId ? 'text-orange-600' : 'text-slate-900'
+                      }`}
+                    >
+                      {teamBName}
+                    </span>
+                  </div>
                   {scoreB && (
                     <span className="font-display ml-2 shrink-0 text-sm font-bold tabular-nums text-orange-600">
                       {scoreB}

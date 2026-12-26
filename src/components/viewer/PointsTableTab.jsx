@@ -1,8 +1,9 @@
 import React from 'react';
 import { BarChart3, Trophy, ArrowRight } from 'lucide-react';
 import { calculatePointsTable, formatNRR, getTeamName } from '../../utils/cricketEngine';
+import TeamLogo from '../TeamLogo';
 
-function GroupTableCard({ title, badgeColor, rows }) {
+function GroupTableCard({ title, badgeColor, rows, teams }) {
   return (
     <div className="glass-card overflow-hidden rounded-2xl">
       <div className="flex items-center justify-between border-b border-slate-200 bg-orange-50/50 px-4 py-3">
@@ -50,6 +51,7 @@ function GroupTableCard({ title, badgeColor, rows }) {
                   </td>
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-2">
+                      <TeamLogo team={teams?.[row.teamId]} size="sm" />
                       <span className="font-bold text-slate-900">{row.teamName}</span>
                       {isQualifier && (
                         <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-700 ring-1 ring-emerald-200">
@@ -111,8 +113,8 @@ export default function PointsTableTab({ tournament }) {
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <GroupTableCard title="Group A" badgeColor="bg-orange-500" rows={groupA} />
-        <GroupTableCard title="Group B" badgeColor="bg-slate-800" rows={groupB} />
+        <GroupTableCard title="Group A" badgeColor="bg-orange-500" rows={groupA} teams={teams} />
+        <GroupTableCard title="Group B" badgeColor="bg-slate-800" rows={groupB} teams={teams} />
       </div>
 
       {/* Knockout Bracket Visual Summary */}

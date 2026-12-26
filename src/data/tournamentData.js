@@ -27,6 +27,7 @@ export const INITIAL_TEAMS = {
     shortName: '7W',
     group: 'A',
     color: '#f97316',
+    logo: '/teams/7-warriors.jpg',
     impactPlayerId: '',
     players: [
       { id: '7w-1', jersey: '18', name: 'DATTA' },
@@ -44,6 +45,7 @@ export const INITIAL_TEAMS = {
     shortName: 'EC',
     group: 'A',
     color: '#0284c7',
+    logo: '/teams/elite-challengers.jpg',
     impactPlayerId: '',
     players: [
       { id: 'ec-1', jersey: '20', name: 'SUDARSHAN' },
@@ -61,6 +63,7 @@ export const INITIAL_TEAMS = {
     shortName: 'TRW',
     group: 'A',
     color: '#7c3aed',
+    logo: '/teams/the-royal-warriors.jpg',
     impactPlayerId: '',
     players: [
       { id: 'trw-1', jersey: '1', name: 'DEEPAK' },
@@ -78,6 +81,7 @@ export const INITIAL_TEAMS = {
     shortName: 'RS',
     group: 'B',
     color: '#dc2626',
+    logo: '/teams/royal-strikers.jpg',
     impactPlayerId: '',
     players: [
       { id: 'rs-1', jersey: '18', name: 'SANDIP' },
@@ -95,6 +99,7 @@ export const INITIAL_TEAMS = {
     shortName: 'GC',
     group: 'B',
     color: '#16a34a',
+    logo: '/teams/game-changers.jpg',
     impactPlayerId: '',
     players: [
       { id: 'gc-1', jersey: '28', name: 'MANOHAR' },
@@ -112,6 +117,7 @@ export const INITIAL_TEAMS = {
     shortName: 'KR',
     group: 'B',
     color: '#ea580c',
+    logo: '/teams/knight-riders.jpg',
     impactPlayerId: '',
     players: [
       { id: 'kr-1', jersey: '27', name: 'KRISHNA' },
@@ -153,6 +159,7 @@ export function createEmptyInnings(battingTeamId = '', bowlingTeamId = '') {
     bowlerId: '',
     batsmenStats: {},
     bowlersStats: {},
+    fielderStats: {},
     outPlayers: [],
     ballLog: [],
     allOut: false,
@@ -370,6 +377,7 @@ export function hydrateTournamentState(raw) {
           ...base.teams[teamId],
           name: cleanText(incomingTeam.name, 60) || base.teams[teamId].name,
           shortName: cleanText(incomingTeam.shortName, 8) || base.teams[teamId].shortName,
+          logo: base.teams[teamId].logo,
           impactPlayerId,
           players: mergedPlayers,
         };
@@ -403,6 +411,10 @@ export function hydrateTournamentState(raw) {
       bowlersStats:
         inn.bowlersStats && typeof inn.bowlersStats === 'object' && !Array.isArray(inn.bowlersStats)
           ? inn.bowlersStats
+          : {},
+      fielderStats:
+        inn.fielderStats && typeof inn.fielderStats === 'object' && !Array.isArray(inn.fielderStats)
+          ? inn.fielderStats
           : {},
       outPlayers: Array.isArray(inn.outPlayers)
         ? inn.outPlayers.filter((x) => typeof x === 'string')

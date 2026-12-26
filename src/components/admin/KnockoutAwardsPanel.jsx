@@ -1,15 +1,46 @@
-import React, { useEffect, useState } from 'react';
-import { Trophy, Wand2, Award, Save } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Trophy, Wand2, Award, Save, Sparkles, RotateCcw } from 'lucide-react';
 import {
   AWARD_DEFINITIONS,
   createEmptyInnings,
   TEAM_ORDER,
 } from '../../data/tournamentData';
-import { calculatePointsTable, formatPlayerDisplay } from '../../utils/cricketEngine';
+import {
+  calculatePointsTable,
+  calculateTournamentAwards,
+  formatPlayerDisplay,
+} from '../../utils/cricketEngine';
 import { saveAwardsUpdate, saveMatchesBatch } from '../../services/tournamentWriter';
+import TeamLogo from '../TeamLogo';
+
+function mergeAwardsWithAuto(savedAwards, autoAwards) {
+  const merged = {};
+  for (const def of AWARD_DEFINITIONS) {
+    const saved = savedAwards?.[def.key] || {};
+    const auto = autoAwards?.[def.key] || {};
+    if (saved.value && saved.value.trim()) {
+      merged[def.key] = { ...saved };
+    } else if (auto.value) {
+      merged[def.key] = {
+        value: auto.value,
+        teamId: auto.teamId || '',
+        ...(def.type === 'player' ? { playerId: auto.playerId || '' } : {}),
+      };
+    } else {
+      merged[def.key] = {
+        value: '',
+        teamId: '',
+        ...(def.type === 'player' ? { playerId: '' } : {}),
+      };
+    }
+  }
+  return merged;
+}
 
 export default function KnockoutAwardsPanel({ tournament, onToast }) {
   const { teams, matches, awards } = tournament;
+
+  const { autoAwards } = useMemo(() => calculateTournamentAwards(tournament), [tournament]);
 
   const [sf1A, setSf1A] = useState(matches.m7?.teamAId || '');
   const [sf1B, setSf1B] = useState(matches.m7?.teamBId || '');
@@ -18,7 +49,7 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
   const [finA, setFinA] = useState(matches.m9?.teamAId || '');
   const [finB, setFinB] = useState(matches.m9?.teamBId || '');
 
-  const [localAwards, setLocalAwards] = useState(awards);
+  const [localAwards, setLocalAwards] = useState(() => mergeAwardsWithAuto(awards, autoAwards));
 
   useEffect(() => {
     setSf1A(matches.m7?.teamAId || '');
@@ -27,8 +58,8 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
     setSf2B(matches.m8?.teamBId || '');
     setFinA(matches.m9?.teamAId || '');
     setFinB(matches.m9?.teamBId || '');
-    setLocalAwards(awards);
-  }, [tournament.lastUpdated]);
+    setLocalAwards(mergeAwardsWithAuto(awards, autoAwards));
+  }, [tournament.lastUpdated, autoAwards]);
 
   const allTeams = TEAM_ORDER.map((id) => teams[id]).filter(Boolean);
 
@@ -98,6 +129,52 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
       ...prev,
       [key]: { ...(prev[key] || {}), ...patch },
     }));
+  };
+
+  const applySingleAutoAward = (def) => {
+    const auto = autoAwards[def.key];
+    if (!auto?.value) {
+      onToast(`No match stats recorded yet for ${def.label}.`, 'error');
+      return;
+    }
+    updateAwardField(def.key, {
+      teamId: auto.teamId || '',
+      value: auto.value,
+      ...(def.type === 'player' ? { playerId: auto.playerId || '' } : {}),
+    });
+    onToast(`${def.label} set to ${auto.value}`);
+  };
+
+  const handleAutoFillAllAwards = async () => {
+    const nextAwards = {};
+    let filledCount = 0;
+
+    for (const def of AWARD_DEFINITIONS) {
+      const auto = autoAwards[def.key];
+      if (auto?.value) {
+        filledCount += 1;
+        nextAwards[def.key] = {
+          teamId: auto.teamId || '',
+          value: auto.value,
+          ...(def.type === 'player' ? { playerId: auto.playerId || '' } : {}),
+        };
+      } else {
+        nextAwards[def.key] = localAwards[def.key] || {
+          value: '',
+          teamId: '',
+          ...(def.type === 'player' ? { playerId: '' } : {}),
+        };
+      }
+    }
+
+    if (filledCount === 0) {
+      onToast('Score matches first so stats can auto-calculate awards.', 'error');
+      return;
+    }
+
+    setLocalAwards(nextAwards);
+    await saveAwardsUpdate(nextAwards);
+    onToast(`Auto-filled & published ${filledCount} award(s) from live match stats!`);
   };
 
   const handleSaveAwards = async () => {
@@ -255,32 +332,91 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
         </div>
       </section>
 
-      {/* Awards Manager */}
+      {/* Awards Manager with Auto-Calculated Leaders from All Matches */}
       <section className="glass-card rounded-2xl p-4 sm:p-5">
-        <div className="border-b border-slate-200 pb-3.5">
-          <h2 className="font-display flex items-center gap-2 text-lg font-bold text-slate-900">
-            <Award className="h-5 w-5 text-orange-500" />
-            Awards Manager
-          </h2>
-          <p className="text-xs text-slate-500">
-            Assign tournament trophies &amp; individual honours — instantly visible on public View
-            Score screens
-          </p>
+        <div className="flex flex-col gap-3 border-b border-slate-200 pb-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-display flex items-center gap-2 text-lg font-bold text-slate-900">
+              <Award className="h-5 w-5 text-orange-500" />
+              Awards Manager (Auto-Calculated)
+            </h2>
+            <p className="text-xs text-slate-500">
+              Automatically calculated from all match scores, wickets, and catches — or override
+              manually anytime
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleAutoFillAllAwards}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-3.5 text-xs font-extrabold text-orange-700 transition hover:bg-orange-100 active:scale-95"
+          >
+            <Sparkles className="h-4 w-4 text-orange-500" />
+            Auto-Fill &amp; Publish All
+          </button>
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           {AWARD_DEFINITIONS.map((def) => {
             const current = localAwards?.[def.key] || { value: '', teamId: '', playerId: '' };
+            const savedEntry = awards?.[def.key] || {};
+            const auto = autoAwards?.[def.key] || {};
             const selectedTeamPlayers = current.teamId ? teams[current.teamId]?.players || [] : [];
+            const isPublished = Boolean(savedEntry.value && savedEntry.value.trim());
 
             return (
               <div
                 key={def.key}
                 className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5"
               >
-                <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-orange-600">
-                  {def.label}
-                </label>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <label className="text-xs font-extrabold uppercase tracking-wider text-orange-600">
+                    {def.label}
+                  </label>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider ${
+                      isPublished
+                        ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                        : auto.value
+                        ? 'bg-orange-100 text-orange-700'
+                        : 'bg-slate-200/70 text-slate-500'
+                    }`}
+                  >
+                    {isPublished ? 'Published' : auto.value ? 'Auto-Detected' : 'Pending'}
+                  </span>
+                </div>
+
+                {/* Live Auto-Detected Leader Box */}
+                <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-orange-200/80 bg-white px-2.5 py-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    {auto.teamId && <TeamLogo team={teams[auto.teamId]} size="xs" />}
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-slate-900">
+                        {auto.value ? (
+                          <>
+                            <span className="text-orange-600">Auto:</span> {auto.value}
+                          </>
+                        ) : (
+                          <span className="font-medium text-slate-400">No leader yet</span>
+                        )}
+                      </p>
+                      <p className="truncate text-[10px] font-medium text-slate-500">
+                        {auto.statText}
+                      </p>
+                    </div>
+                  </div>
+
+                  {auto.value && (
+                    <button
+                      type="button"
+                      onClick={() => applySingleAutoAward(def)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-orange-100 px-2 py-1 text-[10px] font-extrabold text-orange-700 transition hover:bg-orange-500 hover:text-white"
+                      title="Reset dropdown to auto-calculated leader"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      Use
+                    </button>
+                  )}
+                </div>
 
                 {def.type === 'team' ? (
                   <select

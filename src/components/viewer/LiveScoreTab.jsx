@@ -22,6 +22,7 @@ import {
   getTeamName,
 } from '../../utils/cricketEngine';
 import BallBadge from '../BallBadge';
+import TeamLogo from '../TeamLogo';
 
 function CompactMatchCard({ match, teams, onOpen }) {
   const teamAName = getTeamName(teams, match.teamAId, match.teamAPlaceholder);
@@ -69,15 +70,18 @@ function CompactMatchCard({ match, teams, onOpen }) {
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span
-            className={`truncate text-sm font-bold ${
-              match.winnerId && match.winnerId === match.teamAId
-                ? 'text-orange-600'
-                : 'text-slate-900'
-            }`}
-          >
-            {teamAName}
-          </span>
+          <div className="flex min-w-0 items-center gap-2">
+            <TeamLogo team={teams[match.teamAId]} fallbackText={match.teamAPlaceholder} size="xs" />
+            <span
+              className={`truncate text-sm font-bold ${
+                match.winnerId && match.winnerId === match.teamAId
+                  ? 'text-orange-600'
+                  : 'text-slate-900'
+              }`}
+            >
+              {teamAName}
+            </span>
+          </div>
           {hasScores && (
             <span className="font-display shrink-0 text-sm font-bold tabular-nums text-slate-700">
               {getScoreForTeam(match.teamAId) || '—'}
@@ -85,15 +89,18 @@ function CompactMatchCard({ match, teams, onOpen }) {
           )}
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span
-            className={`truncate text-sm font-bold ${
-              match.winnerId && match.winnerId === match.teamBId
-                ? 'text-orange-600'
-                : 'text-slate-900'
-            }`}
-          >
-            {teamBName}
-          </span>
+          <div className="flex min-w-0 items-center gap-2">
+            <TeamLogo team={teams[match.teamBId]} fallbackText={match.teamBPlaceholder} size="xs" />
+            <span
+              className={`truncate text-sm font-bold ${
+                match.winnerId && match.winnerId === match.teamBId
+                  ? 'text-orange-600'
+                  : 'text-slate-900'
+              }`}
+            >
+              {teamBName}
+            </span>
+          </div>
           {hasScores && (
             <span className="font-display shrink-0 text-sm font-bold tabular-nums text-slate-700">
               {getScoreForTeam(match.teamBId) || '—'}
@@ -227,12 +234,7 @@ export default function LiveScoreTab({ tournament, onOpenScorecard }) {
           <div className="relative mt-5 space-y-4">
             <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-11">
               <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:col-span-5">
-                <div
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl font-display text-sm font-black text-white shadow-sm"
-                  style={{ backgroundColor: teamAObj?.color || '#f97316' }}
-                >
-                  {teamAObj?.shortName || 'T1'}
-                </div>
+                <TeamLogo team={teamAObj} fallbackText={heroMatch.teamAPlaceholder} size="xl" />
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
                     {teamAObj ? `Group ${teamAObj.group}` : heroMatch.stage}
@@ -250,12 +252,7 @@ export default function LiveScoreTab({ tournament, onOpenScorecard }) {
               </div>
 
               <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:col-span-5">
-                <div
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl font-display text-sm font-black text-white shadow-sm"
-                  style={{ backgroundColor: teamBObj?.color || '#ea580c' }}
-                >
-                  {teamBObj?.shortName || 'T2'}
-                </div>
+                <TeamLogo team={teamBObj} fallbackText={heroMatch.teamBPlaceholder} size="xl" />
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
                     {teamBObj ? `Group ${teamBObj.group}` : heroMatch.stage}
@@ -303,12 +300,21 @@ export default function LiveScoreTab({ tournament, onOpenScorecard }) {
                 )}
               </div>
 
-              <h2 className="font-display mt-1 text-xl font-bold text-slate-900 sm:text-2xl">
-                {getTeamName(teams, activeInn.battingTeamId, heroMatch.teamAPlaceholder)}
-              </h2>
-              <p className="text-xs font-medium text-slate-500">
-                vs {getTeamName(teams, activeInn.bowlingTeamId, heroMatch.teamBPlaceholder)}
-              </p>
+              <div className="mt-2 flex items-center gap-3">
+                <TeamLogo
+                  team={teams[activeInn.battingTeamId]}
+                  fallbackText={heroMatch.teamAPlaceholder}
+                  size="lg"
+                />
+                <div className="min-w-0">
+                  <h2 className="font-display truncate text-xl font-bold text-slate-900 sm:text-2xl">
+                    {getTeamName(teams, activeInn.battingTeamId, heroMatch.teamAPlaceholder)}
+                  </h2>
+                  <p className="text-xs font-medium text-slate-500">
+                    vs {getTeamName(teams, activeInn.bowlingTeamId, heroMatch.teamBPlaceholder)}
+                  </p>
+                </div>
+              </div>
 
               {/* Primary Score Display */}
               <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">

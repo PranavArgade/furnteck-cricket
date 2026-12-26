@@ -9,6 +9,7 @@ import {
 } from '../../utils/cricketEngine';
 import { MAX_OVERS } from '../../data/tournamentData';
 import BallBadge from '../BallBadge';
+import TeamLogo from '../TeamLogo';
 
 function InningsScorecard({ title, innings, teams }) {
   const battingTeam = teams?.[innings.battingTeamId];
@@ -31,13 +32,16 @@ function InningsScorecard({ title, innings, teams }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 sm:p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-        <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-orange-600">
-            {title}
-          </span>
-          <h4 className="font-display text-base font-bold text-slate-900">
-            {battingTeam?.name || 'TBD'}
-          </h4>
+        <div className="flex items-center gap-2.5">
+          <TeamLogo team={battingTeam} size="sm" />
+          <div>
+            <span className="text-[10px] font-extrabold uppercase tracking-widest text-orange-600">
+              {title}
+            </span>
+            <h4 className="font-display text-base font-bold text-slate-900">
+              {battingTeam?.name || 'TBD'}
+            </h4>
+          </div>
         </div>
         <div className="text-right tabular-nums">
           <p className="font-display text-xl font-bold text-orange-600">

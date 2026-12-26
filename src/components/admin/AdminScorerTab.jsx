@@ -30,8 +30,9 @@ import {
   switchToSecondInnings,
   undoLastBall,
 } from '../../utils/cricketEngine';
-import { saveLiveMatchId, saveMatchUpdate } from '../../services/tournamentWriter';
+import { saveLiveMatchId, saveMatchUpdate, saveTeamUpdate } from '../../services/tournamentWriter';
 import BallBadge from '../BallBadge';
+import TeamLogo from '../TeamLogo';
 import WicketModal from './WicketModal';
 import ManualOverrideDrawer from './ManualOverrideDrawer';
 
@@ -43,6 +44,9 @@ export default function AdminScorerTab({ tournament, onToast }) {
   const [pendingExtra, setPendingExtra] = useState(null);
   const [showEndConfirm, setShowEndConfirm] = useState(false);
   const [showOfficialsPanel, setShowOfficialsPanel] = useState(false);
+  const [manualImpactSlot, setManualImpactSlot] = useState(null); // null | 'A' | 'B'
+  const [manualImpactName, setManualImpactName] = useState('');
+  const [manualImpactJersey, setManualImpactJersey] = useState('');
 
   const match = matches[selectedMatchId] || matches.m1;
   const [umpire1Input, setUmpire1Input] = useState(match.umpire1 || '');
@@ -124,6 +128,44 @@ export default function AdminScorerTab({ tournament, onToast }) {
     const next = structuredClone(match);
     next[field] = playerId;
     await persistMatch(next, 'Match Impact Player updated ⚡');
+  };
+
+  const handleAddManualImpactForMatch = async (e) => {
+    e.preventDefault();
+    const targetTeam = manualImpactSlot === 'A' ? teamA : teamB;
+    const matchField = manualImpactSlot === 'A' ? 'impactPlayerAId' : 'impactPlayerBId';
+    if (!targetTeam) return;
+
+    const cleanName = manualImpactName.trim().toUpperCase().slice(0, 40);
+    const cleanJersey = manualImpactJersey.trim().replace(/^#/, '').slice(0, 8) || 'IP';
+    if (!cleanName) {
+      onToast('Enter the Impact Player name first.', 'error');
+      return;
+    }
+
+    try {
+      const nextTeam = structuredClone(targetTeam);
+      const newPlayer = {
+        id: `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+        jersey: cleanJersey,
+        name: cleanName,
+        isCustom: true,
+      };
+      nextTeam.players = [...(nextTeam.players || []), newPlayer];
+      nextTeam.impactPlayerId = newPlayer.id;
+      await saveTeamUpdate(nextTeam.id, nextTeam);
+
+      const nextMatch = structuredClone(match);
+      nextMatch[matchField] = newPlayer.id;
+      await saveMatchUpdate(nextMatch.id, nextMatch);
+
+      setManualImpactSlot(null);
+      setManualImpactName('');
+      setManualImpactJersey('');
+      onToast(`Added ${targetTeam.name} Impact Player: #${cleanJersey} ${cleanName} ⚡`);
+    } catch (err) {
+      onToast(`Failed to add Impact Player: ${err.message}`, 'error');
+    }
   };
 
   const handlePlayerFieldChange = async (field, value) => {
@@ -423,18 +465,31 @@ export default function AdminScorerTab({ tournament, onToast }) {
                 </div>
               </form>
 
-              {/* Match Impact Player Selectors */}
+              {/* Match Impact Player Selectors + Manual Add */}
               {teamsAssigned && (
                 <div className="border-t border-orange-200/70 pt-3">
                   <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-orange-700">
                     <Zap className="h-3.5 w-3.5" />
                     Match Impact Players
                   </p>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-[10px] font-semibold text-slate-600">
-                        {teamA?.name} Impact Player
-                      </label>
+                      <div className="mb-1 flex items-center justify-between gap-1">
+                        <label className="text-[10px] font-semibold text-slate-600">
+                          {teamA?.name} Impact Player
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setManualImpactSlot((prev) => (prev === 'A' ? null : 'A'));
+                            setManualImpactName('');
+                            setManualImpactJersey('');
+                          }}
+                          className="rounded-md bg-orange-500 px-2 py-0.5 text-[10px] font-extrabold text-white hover:bg-orange-600"
+                        >
+                          + Add New
+                        </button>
+                      </div>
                       <select
                         value={effectiveImpactA}
                         onChange={(e) =>
@@ -452,9 +507,22 @@ export default function AdminScorerTab({ tournament, onToast }) {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[10px] font-semibold text-slate-600">
-                        {teamB?.name} Impact Player
-                      </label>
+                      <div className="mb-1 flex items-center justify-between gap-1">
+                        <label className="text-[10px] font-semibold text-slate-600">
+                          {teamB?.name} Impact Player
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setManualImpactSlot((prev) => (prev === 'B' ? null : 'B'));
+                            setManualImpactName('');
+                            setManualImpactJersey('');
+                          }}
+                          className="rounded-md bg-orange-500 px-2 py-0.5 text-[10px] font-extrabold text-white hover:bg-orange-600"
+                        >
+                          + Add New
+                        </button>
+                      </div>
                       <select
                         value={effectiveImpactB}
                         onChange={(e) =>
@@ -471,6 +539,44 @@ export default function AdminScorerTab({ tournament, onToast }) {
                       </select>
                     </div>
                   </div>
+
+                  {manualImpactSlot && (
+                    <form
+                      onSubmit={handleAddManualImpactForMatch}
+                      className="mt-2.5 rounded-xl border border-orange-300 bg-white p-2.5"
+                    >
+                      <p className="mb-2 text-[11px] font-bold text-orange-700">
+                        Add Manual Impact Player for{' '}
+                        {manualImpactSlot === 'A' ? teamA?.name : teamB?.name}
+                      </p>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                        <input
+                          type="text"
+                          autoFocus
+                          maxLength={40}
+                          value={manualImpactName}
+                          onChange={(e) => setManualImpactName(e.target.value)}
+                          placeholder="Enter Player Name"
+                          className="h-10 rounded-lg border border-slate-300 px-2.5 text-xs font-bold uppercase text-slate-900 outline-none focus:border-orange-500 sm:col-span-6"
+                          required
+                        />
+                        <input
+                          type="text"
+                          maxLength={8}
+                          value={manualImpactJersey}
+                          onChange={(e) => setManualImpactJersey(e.target.value)}
+                          placeholder="Jersey # (opt)"
+                          className="h-10 rounded-lg border border-slate-300 px-2.5 text-xs font-bold text-orange-600 outline-none focus:border-orange-500 sm:col-span-3"
+                        />
+                        <button
+                          type="submit"
+                          className="h-10 rounded-lg bg-orange-500 px-3 text-xs font-extrabold text-white hover:bg-orange-600 sm:col-span-3"
+                        >
+                          Add &amp; Set
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
               )}
             </div>
@@ -491,21 +597,24 @@ export default function AdminScorerTab({ tournament, onToast }) {
       {/* 2. Live Mini-Scoreboard & Last 6 Balls */}
       <section className="glass-card-highlight rounded-2xl p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-md bg-orange-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-orange-700">
-                {match.currentInnings === 2 ? '2nd Innings' : '1st Innings'}
-              </span>
-              {match.status === 'Live' && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-red-600 px-2 py-0.5 text-[10px] font-black uppercase text-white">
-                  <Radio className="h-3 w-3 animate-live-dot" />
-                  LIVE
+          <div className="flex items-center gap-3">
+            <TeamLogo team={battingTeam} fallbackText={match.teamAPlaceholder} size="md" />
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-md bg-orange-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-orange-700">
+                  {match.currentInnings === 2 ? '2nd Innings' : '1st Innings'}
                 </span>
-              )}
+                {match.status === 'Live' && (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-red-600 px-2 py-0.5 text-[10px] font-black uppercase text-white">
+                    <Radio className="h-3 w-3 animate-live-dot" />
+                    LIVE
+                  </span>
+                )}
+              </div>
+              <h2 className="font-display mt-1 text-lg font-bold text-slate-900 sm:text-xl">
+                {getTeamName(teams, activeInn.battingTeamId, match.teamAPlaceholder)}
+              </h2>
             </div>
-            <h2 className="font-display mt-1 text-lg font-bold text-slate-900 sm:text-xl">
-              {getTeamName(teams, activeInn.battingTeamId, match.teamAPlaceholder)}
-            </h2>
           </div>
 
           <div className="text-right">
@@ -917,6 +1026,7 @@ export default function AdminScorerTab({ tournament, onToast }) {
         <WicketModal
           innings={activeInn}
           battingTeam={battingTeam}
+          bowlingTeam={bowlingTeam}
           onConfirm={handleScoreDelivery}
           onClose={() => setShowWicketModal(false)}
         />

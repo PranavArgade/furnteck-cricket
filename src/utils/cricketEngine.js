@@ -270,6 +270,15 @@ export function recordDelivery(match, delivery, teams) {
     return inn.bowlersStats[pid];
   };
 
+  const ensureFielder = (pid) => {
+    if (!pid) return null;
+    if (!inn.fielderStats) inn.fielderStats = {};
+    if (!inn.fielderStats[pid]) {
+      inn.fielderStats[pid] = { catches: 0, runOuts: 0, stumpings: 0 };
+    }
+    return inn.fielderStats[pid];
+  };
+
   const batter = ensureBatter(strikerId);
   const bowler = ensureBowler(bowlerId);
   ensureBatter(nonStrikerId);
@@ -400,6 +409,19 @@ export function recordDelivery(match, delivery, teams) {
       }
     }
 
+    // Track fielding stats (catches, run-outs, stumpings) for Best Fielder & MVP
+    const fielderId = delivery.fielderId || '';
+    if (fielderId) {
+      const fielder = ensureFielder(fielderId);
+      if (delivery.wicketType === 'Caught') {
+        fielder.catches += 1;
+      } else if (delivery.wicketType === 'Run Out') {
+        fielder.runOuts += 1;
+      } else if (delivery.wicketType === 'Stumped') {
+        fielder.stumpings += 1;
+      }
+    }
+
     // Replace dismissed batsman with next batsman
     if (outId === strikerId) {
       inn.strikerId = delivery.nextBatsmanId || '';
@@ -427,6 +449,7 @@ export function recordDelivery(match, delivery, teams) {
     strikerId,
     bowlerId,
     wicketType: delivery.wicketType || null,
+    fielderId: delivery.fielderId || null,
   });
 
   // Auto-strike rotation on odd runs (1, 3, etc. -> swap; 0, 2, 4, 6 -> same strike)
@@ -669,4 +692,217 @@ export function formatNRR(nrr = 0) {
 export function getLastBalls(innings, count = 6) {
   const log = innings?.ballLog || [];
   return log.slice(-count);
+}
+
+/**
+ * Aggregate player & match stats across all matches (m1..m9) to automatically calculate
+ * Winner Trophy, Runner Trophy, Man of the Series, Best Batsman, Best Bowler, and Best Fielder (based on catches).
+ */
+export function calculateTournamentAwards(tournament) {
+  const teams = tournament?.teams || {};
+  const matches = tournament?.matches || {};
+
+  // Build lookup of every player across all 6 squads
+  const playerMap = {};
+  for (const teamId of TEAM_ORDER) {
+    const team = teams[teamId];
+    if (!team) continue;
+    for (const p of team.players || []) {
+      playerMap[p.id] = {
+        playerId: p.id,
+        teamId,
+        teamName: team.name,
+        shortName: team.shortName,
+        jersey: p.jersey,
+        name: p.name,
+        display: formatPlayerDisplay(p),
+        runs: 0,
+        ballsFaced: 0,
+        fours: 0,
+        sixes: 0,
+        wickets: 0,
+        ballsBowled: 0,
+        runsConceded: 0,
+        catches: 0,
+        runOuts: 0,
+        stumpings: 0,
+        mvpPoints: 0,
+      };
+    }
+  }
+
+  for (const mId of MATCH_ORDER) {
+    const m = matches[mId];
+    if (!m) continue;
+
+    for (const inn of [m.innings1, m.innings2]) {
+      if (!inn) continue;
+
+      for (const [pid, st] of Object.entries(inn.batsmenStats || {})) {
+        const entry = playerMap[pid];
+        if (!entry || !st) continue;
+        entry.runs += Number(st.runs) || 0;
+        entry.ballsFaced += Number(st.balls) || 0;
+        entry.fours += Number(st.fours) || 0;
+        entry.sixes += Number(st.sixes) || 0;
+      }
+
+      for (const [pid, st] of Object.entries(inn.bowlersStats || {})) {
+        const entry = playerMap[pid];
+        if (!entry || !st) continue;
+        entry.wickets += Number(st.wickets) || 0;
+        entry.ballsBowled += Number(st.balls) || 0;
+        entry.runsConceded += Number(st.runs) || 0;
+      }
+
+      for (const [pid, st] of Object.entries(inn.fielderStats || {})) {
+        const entry = playerMap[pid];
+        if (!entry || !st) continue;
+        entry.catches += Number(st.catches) || 0;
+        entry.runOuts += Number(st.runOuts) || 0;
+        entry.stumpings += Number(st.stumpings) || 0;
+      }
+    }
+  }
+
+  const allStats = Object.values(playerMap).map((p) => {
+    const sr = p.ballsFaced > 0 ? (p.runs / p.ballsFaced) * 100 : 0;
+    const econ = p.ballsBowled > 0 ? (p.runsConceded / p.ballsBowled) * 6 : 999;
+    const totalFielding = p.catches + p.runOuts + p.stumpings;
+    const mvpPoints =
+      p.runs +
+      p.fours * 1 +
+      p.sixes * 2 +
+      p.wickets * 25 +
+      p.catches * 12 +
+      (p.runOuts + p.stumpings) * 10;
+
+    return {
+      ...p,
+      sr,
+      econ,
+      totalFielding,
+      mvpPoints,
+    };
+  });
+
+  // 1. Best Batsman: highest runs -> higher SR -> more sixes -> more fours
+  const topBatsmen = allStats
+    .filter((p) => p.runs > 0)
+    .sort((a, b) => {
+      if (b.runs !== a.runs) return b.runs - a.runs;
+      if (b.sr !== a.sr) return b.sr - a.sr;
+      if (b.sixes !== a.sixes) return b.sixes - a.sixes;
+      return b.fours - a.fours;
+    });
+
+  // 2. Best Bowler: most wickets -> lower economy -> more balls bowled
+  const topBowlers = allStats
+    .filter((p) => p.wickets > 0)
+    .sort((a, b) => {
+      if (b.wickets !== a.wickets) return b.wickets - a.wickets;
+      if (a.econ !== b.econ) return a.econ - b.econ;
+      return b.ballsBowled - a.ballsBowled;
+    });
+
+  // 3. Best Fielder (based on catches, tie-break by total fielding dismissals)
+  const topFielders = allStats
+    .filter((p) => p.catches > 0 || p.totalFielding > 0)
+    .sort((a, b) => {
+      if (b.catches !== a.catches) return b.catches - a.catches;
+      if (b.totalFielding !== a.totalFielding) return b.totalFielding - a.totalFielding;
+      return b.mvpPoints - a.mvpPoints;
+    });
+
+  // 4. Man of the Series: highest all-round MVP points
+  const topMvp = allStats
+    .filter((p) => p.mvpPoints > 0)
+    .sort((a, b) => {
+      if (b.mvpPoints !== a.mvpPoints) return b.mvpPoints - a.mvpPoints;
+      if (b.runs !== a.runs) return b.runs - a.runs;
+      return b.wickets - a.wickets;
+    });
+
+  // 5 & 6. Winner Trophy & Runner Trophy from Match 9 (Grand Final)
+  const finalMatch = matches.m9;
+  let winnerTeamId = '';
+  let runnerTeamId = '';
+  if (
+    finalMatch &&
+    finalMatch.status === 'Completed' &&
+    finalMatch.winnerId &&
+    finalMatch.winnerId !== 'TIE' &&
+    teams[finalMatch.winnerId]
+  ) {
+    winnerTeamId = finalMatch.winnerId;
+    if (finalMatch.teamAId === winnerTeamId && finalMatch.teamBId) {
+      runnerTeamId = finalMatch.teamBId;
+    } else if (finalMatch.teamBId === winnerTeamId && finalMatch.teamAId) {
+      runnerTeamId = finalMatch.teamAId;
+    }
+  }
+
+  const bestBat = topBatsmen[0] || null;
+  const bestBowl = topBowlers[0] || null;
+  const bestField = topFielders[0] || null;
+  const bestMvp = topMvp[0] || null;
+
+  return {
+    autoAwards: {
+      winnerTrophy: {
+        teamId: winnerTeamId,
+        value: winnerTeamId ? teams[winnerTeamId].name : '',
+        statText: winnerTeamId
+          ? finalMatch.resultText || 'Grand Final Winner'
+          : 'Auto-fills after Match 9 (Final)',
+      },
+      runnerTrophy: {
+        teamId: runnerTeamId,
+        value: runnerTeamId ? teams[runnerTeamId].name : '',
+        statText: runnerTeamId ? 'Grand Final Runner-Up' : 'Auto-fills after Match 9 (Final)',
+      },
+      manOfTheSeries: {
+        teamId: bestMvp?.teamId || '',
+        playerId: bestMvp?.playerId || '',
+        value: bestMvp?.display || '',
+        statText: bestMvp
+          ? `${bestMvp.mvpPoints} MVP pts (${bestMvp.runs}R • ${bestMvp.wickets}W • ${bestMvp.catches}C)`
+          : 'Auto-calculates from all match stats',
+      },
+      bestBatsman: {
+        teamId: bestBat?.teamId || '',
+        playerId: bestBat?.playerId || '',
+        value: bestBat?.display || '',
+        statText: bestBat
+          ? `${bestBat.runs} runs • SR ${bestBat.sr.toFixed(1)} (${bestBat.fours}×4, ${bestBat.sixes}×6)`
+          : 'Auto-calculates from batting runs',
+      },
+      bestBowler: {
+        teamId: bestBowl?.teamId || '',
+        playerId: bestBowl?.playerId || '',
+        value: bestBowl?.display || '',
+        statText: bestBowl
+          ? `${bestBowl.wickets} wkt${bestBowl.wickets === 1 ? '' : 's'} • Econ ${
+              bestBowl.ballsBowled > 0 ? bestBowl.econ.toFixed(2) : '0.00'
+            }`
+          : 'Auto-calculates from wickets & econ',
+      },
+      bestFielder: {
+        teamId: bestField?.teamId || '',
+        playerId: bestField?.playerId || '',
+        value: bestField?.display || '',
+        statText: bestField
+          ? `${bestField.catches} catch${bestField.catches === 1 ? '' : 'es'}${
+              bestField.runOuts > 0 ? ` • ${bestField.runOuts} RO` : ''
+            }${bestField.stumpings > 0 ? ` • ${bestField.stumpings} ST` : ''}`
+          : 'Auto-calculates from catches taken',
+      },
+    },
+    leaderboards: {
+      topBatsmen: topBatsmen.slice(0, 3),
+      topBowlers: topBowlers.slice(0, 3),
+      topFielders: topFielders.slice(0, 3),
+      topMvp: topMvp.slice(0, 3),
+    },
+  };
 }

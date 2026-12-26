@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Users, ChevronDown, Zap } from 'lucide-react';
 import { TEAM_ORDER } from '../../data/tournamentData';
+import TeamLogo from '../TeamLogo';
 
 function TeamAccordion({ team, isOpen, onToggle }) {
   return (
@@ -12,12 +13,7 @@ function TeamAccordion({ team, isOpen, onToggle }) {
         aria-expanded={isOpen}
       >
         <div className="flex min-w-0 items-center gap-3">
-          <div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-display text-xs font-black text-white shadow-sm"
-            style={{ backgroundColor: team.color || '#f97316' }}
-          >
-            {team.shortName}
-          </div>
+          <TeamLogo team={team} size="lg" />
           <div className="min-w-0">
             <h3 className="truncate font-display text-base font-bold text-slate-900">
               {team.name}

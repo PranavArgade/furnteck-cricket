@@ -4,12 +4,16 @@ import { formatPlayerDisplay } from '../../utils/cricketEngine';
 
 const DISMISSAL_TYPES = ['Bowled', 'Caught', 'Run Out', 'Stumped', 'LBW', 'Hit Wicket'];
 
-export default function WicketModal({ innings, battingTeam, onConfirm, onClose }) {
+export default function WicketModal({ innings, battingTeam, bowlingTeam, onConfirm, onClose }) {
   const [wicketType, setWicketType] = useState('Bowled');
   const [dismissedWho, setDismissedWho] = useState('striker');
   const [runOutRuns, setRunOutRuns] = useState(0);
+  const [fielderId, setFielderId] = useState('');
 
   const players = battingTeam?.players || [];
+  const fielders = bowlingTeam?.players || [];
+  const needsFielder =
+    wicketType === 'Caught' || wicketType === 'Run Out' || wicketType === 'Stumped';
   const outSet = new Set(innings.outPlayers || []);
   const dismissedPlayerId =
     dismissedWho === 'nonStriker' && innings.nonStrikerId
@@ -44,6 +48,7 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
       dismissedPlayerId,
       nextBatsmanId,
       runOutRuns: wicketType === 'Run Out' ? runOutRuns : 0,
+      fielderId: needsFielder ? fielderId : '',
     });
   };
 
@@ -164,6 +169,35 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
                   ))}
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* Fielder Selector (for Caught / Run Out / Stumped -> tracks Best Fielder catches!) */}
+          {needsFielder && (
+            <div>
+              <label
+                htmlFor="wicket-fielder"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-orange-600"
+              >
+                {wicketType === 'Caught'
+                  ? 'Catch Taken By (Best Fielder)'
+                  : wicketType === 'Stumped'
+                  ? 'Stumped By (Keeper)'
+                  : 'Run Out By (Fielder)'}
+              </label>
+              <select
+                id="wicket-fielder"
+                value={fielderId}
+                onChange={(e) => setFielderId(e.target.value)}
+                className="h-12 w-full rounded-xl border border-orange-300 bg-orange-50/40 px-3 text-sm font-semibold text-slate-900 outline-none focus:border-orange-500 focus:bg-white"
+              >
+                <option value="">Select Fielder ({bowlingTeam?.name || 'Fielding Team'})...</option>
+                {fielders.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    #{f.jersey} {f.name}
+                  </option>
+                ))}
+              </select>
             </div>
           )}
 
