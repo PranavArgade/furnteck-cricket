@@ -76,7 +76,7 @@ export default function ManualOverrideDrawer({ match, teams, onSave, onClose }) 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#040a14]/85 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       onClick={(e) => {
@@ -85,16 +85,18 @@ export default function ManualOverrideDrawer({ match, teams, onSave, onClose }) 
     >
       <form
         onSubmit={handleSubmit}
-        className="glass-card-highlight max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl sm:p-6"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-orange-200 bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6"
       >
-        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-400/15 text-yellow-400">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
               <SlidersHorizontal className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-display text-lg font-bold text-white">Manual Score Override</h3>
-              <p className="text-xs text-slate-400">
+              <h3 className="font-display text-lg font-bold text-slate-900">
+                Manual Score Override
+              </h3>
+              <p className="text-xs text-slate-500">
                 {match.title} • {match.currentInnings === 2 ? '2nd Innings' : '1st Innings'}
               </p>
             </div>
@@ -102,7 +104,7 @@ export default function ManualOverrideDrawer({ match, teams, onSave, onClose }) 
           <button
             type="button"
             onClick={onClose}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-300"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500"
             aria-label="Close override drawer"
           >
             <X className="h-5 w-5" />
@@ -112,18 +114,18 @@ export default function ManualOverrideDrawer({ match, teams, onSave, onClose }) 
         <div className="mt-4 space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">Total Runs</label>
+              <label className="mb-1 block text-xs font-bold text-slate-700">Total Runs</label>
               <input
                 type="number"
                 min={0}
                 max={999}
                 value={runs}
                 onChange={(e) => setRuns(e.target.value)}
-                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 font-display text-lg font-bold tabular-nums text-yellow-400 outline-none focus:border-yellow-400"
+                className="h-12 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 font-display text-lg font-bold tabular-nums text-orange-600 outline-none focus:border-orange-500 focus:bg-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 Wickets (0–{maxWkts})
               </label>
               <input
@@ -132,14 +134,14 @@ export default function ManualOverrideDrawer({ match, teams, onSave, onClose }) 
                 max={maxWkts}
                 value={wickets}
                 onChange={(e) => setWickets(e.target.value)}
-                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 font-display text-lg font-bold tabular-nums text-red-400 outline-none focus:border-yellow-400"
+                className="h-12 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 font-display text-lg font-bold tabular-nums text-red-600 outline-none focus:border-orange-500 focus:bg-white"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 Completed Overs (0–{MAX_OVERS})
               </label>
               <input
@@ -148,11 +150,11 @@ export default function ManualOverrideDrawer({ match, teams, onSave, onClose }) 
                 max={MAX_OVERS}
                 value={oversWhole}
                 onChange={(e) => handleOversWholeChange(e.target.value)}
-                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-bold tabular-nums text-white outline-none focus:border-yellow-400"
+                className="h-12 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-bold tabular-nums text-slate-900 outline-none focus:border-orange-500 focus:bg-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 Balls in Over (0–5)
               </label>
               <input
@@ -162,14 +164,14 @@ export default function ManualOverrideDrawer({ match, teams, onSave, onClose }) 
                 disabled={oversWhole >= MAX_OVERS}
                 value={oversBalls}
                 onChange={(e) => setOversBalls(e.target.value)}
-                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-bold tabular-nums text-white outline-none focus:border-yellow-400 disabled:opacity-50"
+                className="h-12 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-bold tabular-nums text-slate-900 outline-none focus:border-orange-500 focus:bg-white disabled:opacity-50"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 Penalty Runs (Rule 3)
               </label>
               <input
@@ -178,29 +180,27 @@ export default function ManualOverrideDrawer({ match, teams, onSave, onClose }) 
                 max={50}
                 value={penalty}
                 onChange={(e) => setPenalty(e.target.value)}
-                className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-bold tabular-nums text-white outline-none focus:border-yellow-400"
+                className="h-12 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-bold tabular-nums text-slate-900 outline-none focus:border-orange-500 focus:bg-white"
               />
             </div>
 
             {match.currentInnings === 2 && (
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-300">
-                  Target Score
-                </label>
+                <label className="mb-1 block text-xs font-bold text-slate-700">Target Score</label>
                 <input
                   type="number"
                   min={1}
                   max={999}
                   value={target}
                   onChange={(e) => setTarget(e.target.value)}
-                  className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-bold tabular-nums text-yellow-300 outline-none focus:border-yellow-400"
+                  className="h-12 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-bold tabular-nums text-orange-600 outline-none focus:border-orange-500 focus:bg-white"
                 />
               </div>
             )}
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-300">
+            <label className="mb-1 block text-xs font-bold text-slate-700">
               Custom Result / Note (Optional)
             </label>
             <input
@@ -209,7 +209,7 @@ export default function ManualOverrideDrawer({ match, teams, onSave, onClose }) 
               value={resultText}
               onChange={(e) => setResultText(e.target.value)}
               placeholder="e.g. 7 Warriors won by 12 runs"
-              className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm text-white placeholder-slate-500 outline-none focus:border-yellow-400"
+              className="h-12 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-orange-500 focus:bg-white"
             />
           </div>
         </div>
@@ -218,13 +218,13 @@ export default function ManualOverrideDrawer({ match, teams, onSave, onClose }) 
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[48px] flex-1 rounded-xl border border-white/15 bg-white/5 text-sm font-bold text-slate-200"
+            className="min-h-[48px] flex-1 rounded-xl border border-slate-200 bg-slate-100 text-sm font-bold text-slate-700"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="inline-flex min-h-[48px] flex-[1.5] items-center justify-center gap-2 rounded-xl bg-yellow-400 text-sm font-extrabold text-[#0a1628] shadow-lg shadow-yellow-500/20"
+            className="inline-flex min-h-[48px] flex-[1.5] items-center justify-center gap-2 rounded-xl bg-orange-500 text-sm font-extrabold text-white shadow-md shadow-orange-500/25 hover:bg-orange-600"
           >
             <Save className="h-4 w-4" />
             Apply Override

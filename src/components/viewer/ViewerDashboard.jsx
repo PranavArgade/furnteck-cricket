@@ -30,9 +30,9 @@ export default function ViewerDashboard({ tournament }) {
       {/* Desktop / Tablet Top Horizontal Tab Bar */}
       <nav
         aria-label="Viewer navigation"
-        className="sticky top-[57px] z-30 hidden border-b border-white/10 bg-[#0a1628]/85 backdrop-blur-xl md:block"
+        className="sticky top-[59px] z-30 hidden border-b border-orange-100 bg-white/95 backdrop-blur-xl md:block"
       >
-        <div className="mx-auto flex max-w-6xl items-center gap-1 px-5 py-2">
+        <div className="mx-auto flex max-w-6xl items-center gap-1.5 px-5 py-2">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -41,10 +41,10 @@ export default function ViewerDashboard({ tournament }) {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-sm font-bold transition ${
+                className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-bold transition ${
                   active
-                    ? 'bg-yellow-400 text-[#0a1628] shadow-md shadow-yellow-500/20'
-                    : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                    ? 'bg-orange-500 text-white shadow-md shadow-orange-500/25'
+                    : 'text-slate-600 hover:bg-orange-50 hover:text-orange-700'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -77,7 +77,7 @@ export default function ViewerDashboard({ tournament }) {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="pb-safe fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#071120]/95 backdrop-blur-xl md:hidden"
+        className="pb-safe fixed bottom-0 left-0 right-0 z-40 border-t border-orange-100 bg-white/98 shadow-[0_-6px_20px_-8px_rgba(15,23,42,0.12)] backdrop-blur-xl md:hidden"
       >
         <div className="grid grid-cols-5 gap-0.5 px-1 pt-1.5">
           {TABS.map((tab) => {
@@ -89,10 +89,12 @@ export default function ViewerDashboard({ tournament }) {
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-bold transition ${
-                  active ? 'bg-yellow-400/15 text-yellow-400' : 'text-slate-400 hover:text-slate-200'
+                  active
+                    ? 'bg-orange-50 text-orange-600'
+                    : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <Icon className={`h-4 w-4 ${active ? 'text-yellow-400' : ''}`} />
+                <Icon className={`h-4 w-4 ${active ? 'text-orange-500' : ''}`} />
                 <span className="truncate">{tab.shortLabel}</span>
               </button>
             );

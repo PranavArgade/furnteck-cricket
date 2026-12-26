@@ -135,7 +135,7 @@ export default function App() {
   };
 
   return (
-    <div className="stadium-bg min-h-screen w-full overflow-x-hidden text-slate-100">
+    <div className="stadium-bg min-h-screen w-full overflow-x-hidden text-slate-900">
       <Header
         syncStatus={syncStatus}
         mode={mode}
@@ -157,7 +157,7 @@ export default function App() {
       {mode === 'admin' && isAdminAuth && (
         <Suspense
           fallback={
-            <div className="flex min-h-[60vh] items-center justify-center text-sm font-semibold text-yellow-300">
+            <div className="flex min-h-[60vh] items-center justify-center text-sm font-semibold text-orange-600">
               Loading Sports Committee Scorer...
             </div>
           }

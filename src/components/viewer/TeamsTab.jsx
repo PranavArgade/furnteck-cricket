@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Users, ChevronDown, Shirt } from 'lucide-react';
+import { Users, ChevronDown, Zap } from 'lucide-react';
 import { TEAM_ORDER } from '../../data/tournamentData';
 
 function TeamAccordion({ team, isOpen, onToggle }) {
@@ -8,19 +8,21 @@ function TeamAccordion({ team, isOpen, onToggle }) {
       <button
         type="button"
         onClick={onToggle}
-        className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-white/[0.03]"
+        className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-orange-50/40"
         aria-expanded={isOpen}
       >
         <div className="flex min-w-0 items-center gap-3">
           <div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-display text-xs font-black text-[#0a1628]"
-            style={{ backgroundColor: team.color || '#facc15' }}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-display text-xs font-black text-white shadow-sm"
+            style={{ backgroundColor: team.color || '#f97316' }}
           >
             {team.shortName}
           </div>
           <div className="min-w-0">
-            <h3 className="truncate font-display text-base font-bold text-white">{team.name}</h3>
-            <p className="text-xs text-slate-400">
+            <h3 className="truncate font-display text-base font-bold text-slate-900">
+              {team.name}
+            </h3>
+            <p className="text-xs text-slate-500">
               Group {team.group} • {team.players.length} Players
             </p>
           </div>
@@ -28,33 +30,42 @@ function TeamAccordion({ team, isOpen, onToggle }) {
 
         <ChevronDown
           className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-yellow-400' : ''
+            isOpen ? 'rotate-180 text-orange-500' : ''
           }`}
         />
       </button>
 
       {isOpen && (
-        <div className="border-t border-white/10 bg-[#071120]/70 px-3 py-3 sm:px-4">
+        <div className="border-t border-slate-100 bg-slate-50/70 px-3 py-3 sm:px-4">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {team.players.map((p) => (
-              <div
-                key={p.id}
-                className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2.5"
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="inline-flex min-w-[42px] items-center justify-center rounded-lg bg-yellow-400/15 px-2 py-1 font-display text-xs font-bold text-yellow-300 ring-1 ring-yellow-400/25">
-                    #{p.jersey}
-                  </span>
-                  <span className="truncate text-sm font-bold tracking-wide text-white">
-                    {p.name}
-                  </span>
+            {team.players.map((p) => {
+              const isImpact = team.impactPlayerId === p.id;
+              return (
+                <div
+                  key={p.id}
+                  className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 ${
+                    isImpact
+                      ? 'border-orange-300 bg-orange-50'
+                      : 'border-slate-200/80 bg-white'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="inline-flex min-w-[44px] items-center justify-center rounded-lg bg-orange-100 px-2 py-1 font-display text-xs font-bold text-orange-700">
+                      #{p.jersey}
+                    </span>
+                    <span className="truncate text-sm font-bold tracking-wide text-slate-900">
+                      {p.name}
+                    </span>
+                  </div>
+                  {isImpact && (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+                      <Zap className="h-3 w-3 fill-white" />
+                      Impact
+                    </span>
+                  )}
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-slate-300">
-                  <Shirt className="h-3 w-3 text-slate-400" />
-                  {p.size}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -76,20 +87,20 @@ export default function TeamsTab({ tournament }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display flex items-center gap-2 text-lg font-bold text-white sm:text-xl">
-          <Users className="h-5 w-5 text-yellow-400" />
+        <h2 className="font-display flex items-center gap-2 text-lg font-bold text-slate-900 sm:text-xl">
+          <Users className="h-5 w-5 text-orange-500" />
           Official Squad Rosters
         </h2>
-        <p className="text-xs text-slate-400">
-          Tap any team card to inspect player jersey numbers &amp; shirt sizes
+        <p className="text-xs text-slate-500">
+          Tap any team card to inspect squad players &amp; jersey numbers
         </p>
       </div>
 
       {/* Group A */}
       <section className="space-y-3">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-sky-400" />
-          <h3 className="font-display text-sm font-bold uppercase tracking-widest text-sky-300">
+          <span className="h-2.5 w-2.5 rounded-full bg-orange-500" />
+          <h3 className="font-display text-sm font-bold uppercase tracking-widest text-orange-600">
             Group A
           </h3>
         </div>
@@ -108,8 +119,8 @@ export default function TeamsTab({ tournament }) {
       {/* Group B */}
       <section className="space-y-3">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-purple-400" />
-          <h3 className="font-display text-sm font-bold uppercase tracking-widest text-purple-300">
+          <span className="h-2.5 w-2.5 rounded-full bg-slate-800" />
+          <h3 className="font-display text-sm font-bold uppercase tracking-widest text-slate-700">
             Group B
           </h3>
         </div>

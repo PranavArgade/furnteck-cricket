@@ -10,6 +10,7 @@ import {
   createInitialTournamentState,
   hydrateTournamentState,
   MATCH_ORDER,
+  TEAM_ORDER,
 } from '../data/tournamentData';
 import { isCommitteeAuthenticated } from '../utils/auth';
 
@@ -138,6 +139,26 @@ export async function saveMatchesBatch(matchesPatch) {
   for (const [mId, mVal] of safeEntries) {
     current.matches[mId] = mVal;
   }
+  writeLocal(current);
+}
+
+export async function saveTeamUpdate(teamId, updatedTeam) {
+  assertCommitteeAuthorized();
+  if (!TEAM_ORDER.includes(teamId)) {
+    throw new Error(`Invalid team ID: ${teamId}`);
+  }
+
+  const now = Date.now();
+  if (isFirebaseConfigured && database) {
+    await update(ref(database, TOURNAMENT_DB_PATH), {
+      [`teams/${teamId}`]: updatedTeam,
+      lastUpdated: now,
+    });
+    return;
+  }
+
+  const current = readLocalRaw();
+  current.teams[teamId] = updatedTeam;
   writeLocal(current);
 }
 

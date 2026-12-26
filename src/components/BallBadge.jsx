@@ -7,19 +7,19 @@ export default function BallBadge({ ball, size = 'md' }) {
       : 'min-w-[36px] h-[36px] px-2 text-xs';
 
   const type = ball?.badgeType || 'run';
-  let colorClass = 'border-white/15 bg-white/10 text-slate-100';
+  let colorClass = 'border-slate-200 bg-white text-slate-800 shadow-2xs';
 
   if (type === 'wicket') {
-    colorClass = 'border-red-400/70 bg-red-500 text-white shadow-md shadow-red-500/30';
+    colorClass = 'border-red-600 bg-red-600 text-white shadow-sm shadow-red-500/30';
   } else if (type === 'six') {
     colorClass =
-      'border-yellow-300 bg-gradient-to-br from-yellow-300 to-amber-500 text-[#0a1628] shadow-md shadow-yellow-500/30';
+      'border-orange-600 bg-gradient-to-br from-orange-500 to-orange-600 text-white shadow-sm shadow-orange-500/30';
   } else if (type === 'four') {
-    colorClass = 'border-sky-400/70 bg-sky-500/25 text-sky-200';
+    colorClass = 'border-sky-300 bg-sky-50 text-sky-700';
   } else if (type === 'extra') {
-    colorClass = 'border-amber-400/50 bg-amber-500/20 text-amber-200';
+    colorClass = 'border-amber-300 bg-amber-50 text-amber-800';
   } else if (type === 'dot') {
-    colorClass = 'border-white/10 bg-slate-800/80 text-slate-400';
+    colorClass = 'border-slate-200 bg-slate-100 text-slate-500';
   }
 
   return (

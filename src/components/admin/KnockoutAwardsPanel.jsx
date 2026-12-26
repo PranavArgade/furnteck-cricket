@@ -109,13 +109,13 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
     <div className="space-y-6">
       {/* Knockout Assigner */}
       <section className="glass-card rounded-2xl p-4 sm:p-5">
-        <div className="flex flex-col gap-3 border-b border-white/10 pb-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-slate-200 pb-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-display flex items-center gap-2 text-lg font-bold text-white">
-              <Trophy className="h-5 w-5 text-yellow-400" />
+            <h2 className="font-display flex items-center gap-2 text-lg font-bold text-slate-900">
+              <Trophy className="h-5 w-5 text-orange-500" />
               Knockout Bracket Assigner
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500">
               Auto-populate from Points Table or assign Semi-Final &amp; Final teams manually
             </p>
           </div>
@@ -123,7 +123,7 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
             <button
               type="button"
               onClick={handleAutoPopulateSemiFinals}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-yellow-400/40 bg-yellow-400/15 px-3 text-xs font-extrabold text-yellow-200 transition hover:bg-yellow-400/25 active:scale-95"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-3 text-xs font-extrabold text-orange-700 transition hover:bg-orange-100 active:scale-95"
             >
               <Wand2 className="h-4 w-4" />
               Auto-Fill SFs
@@ -131,7 +131,7 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
             <button
               type="button"
               onClick={handleAutoPopulateFinal}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 text-xs font-extrabold text-sky-200 transition hover:bg-sky-500/25 active:scale-95"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 text-xs font-extrabold text-slate-800 transition hover:bg-slate-200 active:scale-95"
             >
               <Wand2 className="h-4 w-4" />
               Auto-Fill Final
@@ -141,15 +141,15 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
 
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
           {/* Match 7: Semi-Final 1 */}
-          <div className="rounded-2xl border border-white/10 bg-[#071120]/70 p-3.5">
-            <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-sky-300">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
+            <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-orange-600">
               Match 7 • Semi-Final 1
             </p>
             <div className="space-y-2">
               <select
                 value={sf1A}
                 onChange={(e) => setSf1A(e.target.value)}
-                className="h-11 w-full rounded-xl border border-white/15 bg-[#0a1628] px-2.5 text-xs font-bold text-white"
+                className="h-11 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900"
               >
                 <option value="">Group A Topper (TBD)</option>
                 {allTeams.map((t) => (
@@ -158,11 +158,11 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
                   </option>
                 ))}
               </select>
-              <div className="text-center text-[10px] font-bold uppercase text-slate-500">vs</div>
+              <div className="text-center text-[10px] font-bold uppercase text-slate-400">vs</div>
               <select
                 value={sf1B}
                 onChange={(e) => setSf1B(e.target.value)}
-                className="h-11 w-full rounded-xl border border-white/15 bg-[#0a1628] px-2.5 text-xs font-bold text-white"
+                className="h-11 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900"
               >
                 <option value="">Group B 2nd Place (TBD)</option>
                 {allTeams.map((t) => (
@@ -175,15 +175,15 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
           </div>
 
           {/* Match 8: Semi-Final 2 */}
-          <div className="rounded-2xl border border-white/10 bg-[#071120]/70 p-3.5">
-            <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-purple-300">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
+            <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-700">
               Match 8 • Semi-Final 2
             </p>
             <div className="space-y-2">
               <select
                 value={sf2A}
                 onChange={(e) => setSf2A(e.target.value)}
-                className="h-11 w-full rounded-xl border border-white/15 bg-[#0a1628] px-2.5 text-xs font-bold text-white"
+                className="h-11 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900"
               >
                 <option value="">Group A 2nd Place (TBD)</option>
                 {allTeams.map((t) => (
@@ -192,11 +192,11 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
                   </option>
                 ))}
               </select>
-              <div className="text-center text-[10px] font-bold uppercase text-slate-500">vs</div>
+              <div className="text-center text-[10px] font-bold uppercase text-slate-400">vs</div>
               <select
                 value={sf2B}
                 onChange={(e) => setSf2B(e.target.value)}
-                className="h-11 w-full rounded-xl border border-white/15 bg-[#0a1628] px-2.5 text-xs font-bold text-white"
+                className="h-11 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900"
               >
                 <option value="">Group B Topper (TBD)</option>
                 {allTeams.map((t) => (
@@ -209,15 +209,15 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
           </div>
 
           {/* Match 9: Final */}
-          <div className="rounded-2xl border border-yellow-400/35 bg-yellow-400/5 p-3.5">
-            <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-yellow-300">
+          <div className="rounded-2xl border border-orange-300 bg-orange-50/70 p-3.5">
+            <p className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-orange-700">
               Match 9 • Grand Final
             </p>
             <div className="space-y-2">
               <select
                 value={finA}
                 onChange={(e) => setFinA(e.target.value)}
-                className="h-11 w-full rounded-xl border border-white/15 bg-[#0a1628] px-2.5 text-xs font-bold text-white"
+                className="h-11 w-full rounded-xl border border-orange-200 bg-white px-2.5 text-xs font-bold text-slate-900"
               >
                 <option value="">Winner of Match 7 (TBD)</option>
                 {allTeams.map((t) => (
@@ -226,13 +226,11 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
                   </option>
                 ))}
               </select>
-              <div className="text-center text-[10px] font-bold uppercase text-yellow-400/60">
-                vs
-              </div>
+              <div className="text-center text-[10px] font-bold uppercase text-orange-400">vs</div>
               <select
                 value={finB}
                 onChange={(e) => setFinB(e.target.value)}
-                className="h-11 w-full rounded-xl border border-white/15 bg-[#0a1628] px-2.5 text-xs font-bold text-white"
+                className="h-11 w-full rounded-xl border border-orange-200 bg-white px-2.5 text-xs font-bold text-slate-900"
               >
                 <option value="">Winner of Match 8 (TBD)</option>
                 {allTeams.map((t) => (
@@ -249,7 +247,7 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
           <button
             type="button"
             onClick={handleSaveKnockouts}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-yellow-400 px-5 text-xs font-extrabold text-[#0a1628] shadow-lg shadow-yellow-500/20 transition hover:brightness-105 active:scale-95"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-orange-500 px-5 text-xs font-extrabold text-white shadow-md shadow-orange-500/25 transition hover:bg-orange-600 active:scale-95"
           >
             <Save className="h-4 w-4" />
             Save Knockout Teams
@@ -259,12 +257,12 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
 
       {/* Awards Manager */}
       <section className="glass-card rounded-2xl p-4 sm:p-5">
-        <div className="border-b border-white/10 pb-3.5">
-          <h2 className="font-display flex items-center gap-2 text-lg font-bold text-white">
-            <Award className="h-5 w-5 text-yellow-400" />
+        <div className="border-b border-slate-200 pb-3.5">
+          <h2 className="font-display flex items-center gap-2 text-lg font-bold text-slate-900">
+            <Award className="h-5 w-5 text-orange-500" />
             Awards Manager
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             Assign tournament trophies &amp; individual honours — instantly visible on public View
             Score screens
           </p>
@@ -278,9 +276,9 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
             return (
               <div
                 key={def.key}
-                className="rounded-2xl border border-white/10 bg-[#071120]/70 p-3.5"
+                className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5"
               >
-                <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-yellow-300">
+                <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-orange-600">
                   {def.label}
                 </label>
 
@@ -294,7 +292,7 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
                         value: tId ? teams[tId]?.name || '' : '',
                       });
                     }}
-                    className="h-11 w-full rounded-xl border border-white/15 bg-[#0a1628] px-3 text-xs font-bold text-white"
+                    className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900"
                   >
                     <option value="">To Be Announced</option>
                     {allTeams.map((t) => (
@@ -315,7 +313,7 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
                           value: '',
                         });
                       }}
-                      className="h-11 w-full rounded-xl border border-white/15 bg-[#0a1628] px-3 text-xs font-bold text-white"
+                      className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900"
                     >
                       <option value="">1. Pick Player&apos;s Team...</option>
                       {allTeams.map((t) => (
@@ -336,7 +334,7 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
                           value: player ? formatPlayerDisplay(player) : '',
                         });
                       }}
-                      className="h-11 w-full rounded-xl border border-white/15 bg-[#0a1628] px-3 text-xs font-bold text-white disabled:opacity-45"
+                      className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 disabled:opacity-45"
                     >
                       <option value="">2. Pick Winning Player...</option>
                       {selectedTeamPlayers.map((p) => (
@@ -356,7 +354,7 @@ export default function KnockoutAwardsPanel({ tournament, onToast }) {
           <button
             type="button"
             onClick={handleSaveAwards}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-yellow-400 px-5 text-xs font-extrabold text-[#0a1628] shadow-lg shadow-yellow-500/20 transition hover:brightness-105 active:scale-95"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-orange-500 px-5 text-xs font-extrabold text-white shadow-md shadow-orange-500/25 transition hover:bg-orange-600 active:scale-95"
           >
             <Save className="h-4 w-4" />
             Publish Awards Live

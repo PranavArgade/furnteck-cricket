@@ -6,7 +6,7 @@ const DISMISSAL_TYPES = ['Bowled', 'Caught', 'Run Out', 'Stumped', 'LBW', 'Hit W
 
 export default function WicketModal({ innings, battingTeam, onConfirm, onClose }) {
   const [wicketType, setWicketType] = useState('Bowled');
-  const [dismissedWho, setDismissedWho] = useState('striker'); // 'striker' | 'nonStriker'
+  const [dismissedWho, setDismissedWho] = useState('striker');
   const [runOutRuns, setRunOutRuns] = useState(0);
 
   const players = battingTeam?.players || [];
@@ -49,7 +49,7 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#040a14]/85 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       onClick={(e) => {
@@ -58,22 +58,22 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
     >
       <form
         onSubmit={handleSubmit}
-        className="glass-card-highlight w-full max-w-md rounded-t-3xl border-red-500/40 p-5 sm:rounded-3xl sm:p-6"
+        className="w-full max-w-md rounded-t-3xl border border-red-200 bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6"
       >
-        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-500/20 text-red-400">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
               <AlertTriangle className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-display text-lg font-bold text-white">Record Wicket</h3>
-              <p className="text-xs text-slate-400">Select dismissal &amp; incoming batter</p>
+              <h3 className="font-display text-lg font-bold text-slate-900">Record Wicket</h3>
+              <p className="text-xs text-slate-500">Select dismissal &amp; incoming batter</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-300"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
@@ -82,14 +82,14 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
 
         <div className="mt-4 space-y-4">
           {!innings.strikerId && (
-            <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
               Tip: Select Striker &amp; Non-Striker before scoring to record individual dismissals.
             </div>
           )}
 
           {/* Dismissal Type */}
           <div>
-            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-400">
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
               Dismissal Type
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -100,8 +100,8 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
                   onClick={() => setWicketType(type)}
                   className={`min-h-[44px] touch-manipulation rounded-xl border px-2 text-xs font-bold transition ${
                     wicketType === type
-                      ? 'border-red-400 bg-red-500 text-white'
-                      : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                      ? 'border-red-600 bg-red-600 text-white'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
                   {type}
@@ -112,9 +112,9 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
 
           {/* Who is Out (especially for Run Out) */}
           {wicketType === 'Run Out' && (
-            <div className="space-y-3 rounded-2xl border border-white/10 bg-[#071120]/70 p-3">
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-400">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
                   Batter Out
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -123,8 +123,8 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
                     onClick={() => setDismissedWho('striker')}
                     className={`min-h-[44px] touch-manipulation truncate rounded-xl border px-2.5 text-xs font-bold ${
                       dismissedWho === 'striker'
-                        ? 'border-yellow-400 bg-yellow-400/20 text-yellow-200'
-                        : 'border-white/10 bg-white/5 text-slate-300'
+                        ? 'border-orange-500 bg-orange-50 text-orange-700'
+                        : 'border-slate-200 bg-white text-slate-700'
                     }`}
                   >
                     {strikerPlayer ? formatPlayerDisplay(strikerPlayer) : 'Striker'}
@@ -134,8 +134,8 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
                     onClick={() => setDismissedWho('nonStriker')}
                     className={`min-h-[44px] touch-manipulation truncate rounded-xl border px-2.5 text-xs font-bold ${
                       dismissedWho === 'nonStriker'
-                        ? 'border-yellow-400 bg-yellow-400/20 text-yellow-200'
-                        : 'border-white/10 bg-white/5 text-slate-300'
+                        ? 'border-orange-500 bg-orange-50 text-orange-700'
+                        : 'border-slate-200 bg-white text-slate-700'
                     }`}
                   >
                     {nonStrikerPlayer ? formatPlayerDisplay(nonStrikerPlayer) : 'Non-Striker'}
@@ -144,7 +144,7 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-400">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
                   Runs Completed Before Run-Out
                 </label>
                 <div className="grid grid-cols-4 gap-2">
@@ -155,8 +155,8 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
                       onClick={() => setRunOutRuns(r)}
                       className={`min-h-[44px] touch-manipulation rounded-xl border font-display text-sm font-bold ${
                         runOutRuns === r
-                          ? 'border-yellow-400 bg-yellow-400 text-[#0a1628]'
-                          : 'border-white/10 bg-white/5 text-slate-300'
+                          ? 'border-orange-500 bg-orange-500 text-white'
+                          : 'border-slate-200 bg-white text-slate-700'
                       }`}
                     >
                       {r}
@@ -171,7 +171,7 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
           <div>
             <label
               htmlFor="next-batsman"
-              className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-400"
+              className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500"
             >
               Next Batsman
             </label>
@@ -179,7 +179,7 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
               id="next-batsman"
               value={nextBatsmanId}
               onChange={(e) => setNextBatsmanId(e.target.value)}
-              className="h-12 w-full rounded-xl border border-white/15 bg-[#071120] px-3 text-sm font-semibold text-white outline-none focus:border-yellow-400"
+              className="h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 outline-none focus:border-orange-500"
             >
               <option value="">
                 {availableNextBatters.length === 0
@@ -188,7 +188,7 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
               </option>
               {availableNextBatters.map((p) => (
                 <option key={p.id} value={p.id}>
-                  #{p.jersey} {p.name} ({p.size})
+                  #{p.jersey} {p.name}
                 </option>
               ))}
             </select>
@@ -199,13 +199,13 @@ export default function WicketModal({ innings, battingTeam, onConfirm, onClose }
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[48px] flex-1 rounded-xl border border-white/15 bg-white/5 text-sm font-bold text-slate-200"
+            className="min-h-[48px] flex-1 rounded-xl border border-slate-200 bg-slate-100 text-sm font-bold text-slate-700"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="min-h-[48px] flex-[1.5] rounded-xl bg-red-500 text-sm font-extrabold text-white shadow-lg shadow-red-500/30 transition hover:bg-red-600 active:scale-[0.98]"
+            className="min-h-[48px] flex-[1.5] rounded-xl bg-red-600 text-sm font-extrabold text-white shadow-md shadow-red-600/25 transition hover:bg-red-700 active:scale-[0.98]"
           >
             Confirm Wicket
           </button>

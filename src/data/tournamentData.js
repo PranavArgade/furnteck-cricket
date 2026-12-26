@@ -26,15 +26,16 @@ export const INITIAL_TEAMS = {
     name: '7 Warriors',
     shortName: '7W',
     group: 'A',
-    color: '#facc15',
+    color: '#f97316',
+    impactPlayerId: '',
     players: [
-      { id: '7w-1', jersey: '18', name: 'DATTA', size: 'XL' },
-      { id: '7w-2', jersey: '45', name: 'VISHAL', size: 'M' },
-      { id: '7w-3', jersey: '7', name: 'JADHAV', size: 'XXL' },
-      { id: '7w-4', jersey: '1', name: 'SANTOSH', size: 'L' },
-      { id: '7w-5', jersey: '22', name: 'GAURANG', size: 'XL' },
-      { id: '7w-6', jersey: '12', name: 'ANUP', size: 'L' },
-      { id: '7w-7', jersey: '23', name: 'ROHINI', size: 'S' },
+      { id: '7w-1', jersey: '18', name: 'DATTA' },
+      { id: '7w-2', jersey: '45', name: 'VISHAL' },
+      { id: '7w-3', jersey: '7', name: 'JADHAV' },
+      { id: '7w-4', jersey: '1', name: 'SANTOSH' },
+      { id: '7w-5', jersey: '22', name: 'GAURANG' },
+      { id: '7w-6', jersey: '12', name: 'ANUP' },
+      { id: '7w-7', jersey: '23', name: 'ROHINI' },
     ],
   },
   'elite-challengers': {
@@ -42,14 +43,16 @@ export const INITIAL_TEAMS = {
     name: 'Elite Challengers',
     shortName: 'EC',
     group: 'A',
-    color: '#38bdf8',
+    color: '#0284c7',
+    impactPlayerId: '',
     players: [
-      { id: 'ec-1', jersey: '20', name: 'SUDARSHAN', size: 'M' },
-      { id: 'ec-2', jersey: '12', name: 'PRATHAMESH', size: 'XXL' },
-      { id: 'ec-3', jersey: '2', name: 'DNYANESHWAR', size: 'L' },
-      { id: 'ec-4', jersey: '29', name: 'MAYUR', size: 'XL' },
-      { id: 'ec-5', jersey: '31', name: 'GYAN', size: 'XL' },
-      { id: 'ec-6', jersey: '9', name: 'NAVNATH', size: 'XL' },
+      { id: 'ec-1', jersey: '20', name: 'SUDARSHAN' },
+      { id: 'ec-2', jersey: '12', name: 'PRATHAMESH' },
+      { id: 'ec-3', jersey: '2', name: 'DNYANESHWAR' },
+      { id: 'ec-4', jersey: '29', name: 'MAYUR' },
+      { id: 'ec-5', jersey: '31', name: 'GYAN' },
+      { id: 'ec-6', jersey: '9', name: 'NAVNATH' },
+      { id: 'ec-7', jersey: '13', name: 'RUTUJA' },
     ],
   },
   'the-royal-warriors': {
@@ -57,15 +60,16 @@ export const INITIAL_TEAMS = {
     name: 'The Royal Warriors',
     shortName: 'TRW',
     group: 'A',
-    color: '#a855f7',
+    color: '#7c3aed',
+    impactPlayerId: '',
     players: [
-      { id: 'trw-1', jersey: '1', name: 'DEEPAK', size: 'L' },
-      { id: 'trw-2', jersey: '83', name: 'PRANAV', size: 'XXL' },
-      { id: 'trw-3', jersey: '27', name: 'AMIT', size: 'L' },
-      { id: 'trw-4', jersey: '13', name: 'DANNY', size: 'M' },
-      { id: 'trw-5', jersey: '0', name: 'TANVIR', size: 'XL' },
-      { id: 'trw-6', jersey: '4', name: 'TANUJ', size: 'XL' },
-      { id: 'trw-7', jersey: '11', name: 'SAKSHI', size: 'S' },
+      { id: 'trw-1', jersey: '1', name: 'DEEPAK' },
+      { id: 'trw-2', jersey: '83', name: 'PRANAV' },
+      { id: 'trw-3', jersey: '27', name: 'AMIT' },
+      { id: 'trw-4', jersey: '13', name: 'DANNY' },
+      { id: 'trw-5', jersey: '0', name: 'TANVIR' },
+      { id: 'trw-6', jersey: '4', name: 'TANUJ' },
+      { id: 'trw-7', jersey: '11', name: 'SAKSHI' },
     ],
   },
   'royal-strikers': {
@@ -73,15 +77,16 @@ export const INITIAL_TEAMS = {
     name: 'Royal Strikers',
     shortName: 'RS',
     group: 'B',
-    color: '#ef4444',
+    color: '#dc2626',
+    impactPlayerId: '',
     players: [
-      { id: 'rs-1', jersey: '18', name: 'SANDIP', size: 'M' },
-      { id: 'rs-2', jersey: '77', name: 'LALIT', size: 'L' },
-      { id: 'rs-3', jersey: '1', name: 'KAIBALYA', size: 'M' },
-      { id: 'rs-4', jersey: '7', name: 'NAGESH', size: 'XL' },
-      { id: 'rs-5', jersey: '6', name: 'KARINA', size: 'M' },
-      { id: 'rs-6', jersey: '45', name: 'ADITI', size: 'M' },
-      { id: 'rs-7', jersey: '11', name: 'SWAPNIL', size: 'M' },
+      { id: 'rs-1', jersey: '18', name: 'SANDIP' },
+      { id: 'rs-2', jersey: '77', name: 'LALIT' },
+      { id: 'rs-3', jersey: '1', name: 'KAIBALYA' },
+      { id: 'rs-4', jersey: '7', name: 'NAGESH' },
+      { id: 'rs-5', jersey: '6', name: 'KARINA' },
+      { id: 'rs-6', jersey: '45', name: 'ADITI' },
+      { id: 'rs-7', jersey: '11', name: 'SWAPNIL' },
     ],
   },
   'game-changers': {
@@ -89,15 +94,16 @@ export const INITIAL_TEAMS = {
     name: 'Game Changers',
     shortName: 'GC',
     group: 'B',
-    color: '#22c55e',
+    color: '#16a34a',
+    impactPlayerId: '',
     players: [
-      { id: 'gc-1', jersey: '28', name: 'MANOHAR', size: 'XXL' },
-      { id: 'gc-2', jersey: '18', name: 'AKSHAY', size: 'XL' },
-      { id: 'gc-3', jersey: '16', name: 'SAYALI', size: 'L' },
-      { id: 'gc-4', jersey: '18', name: 'VISHWAJIT', size: 'L' },
-      { id: 'gc-5', jersey: '25', name: 'HR', size: 'XL' },
-      { id: 'gc-6', jersey: '45', name: 'AKSHAY', size: 'L' },
-      { id: 'gc-7', jersey: '47', name: 'VIKAS', size: 'XL' },
+      { id: 'gc-1', jersey: '28', name: 'MANOHAR' },
+      { id: 'gc-2', jersey: '18', name: 'AKSHAY' },
+      { id: 'gc-3', jersey: '16', name: 'SAYALI' },
+      { id: 'gc-4', jersey: '18', name: 'VISHWAJIT' },
+      { id: 'gc-5', jersey: '25', name: 'HR' },
+      { id: 'gc-6', jersey: '45', name: 'AKSHAY' },
+      { id: 'gc-7', jersey: '47', name: 'VIKAS' },
     ],
   },
   'knight-riders': {
@@ -105,15 +111,16 @@ export const INITIAL_TEAMS = {
     name: 'Knight Riders',
     shortName: 'KR',
     group: 'B',
-    color: '#f97316',
+    color: '#ea580c',
+    impactPlayerId: '',
     players: [
-      { id: 'kr-1', jersey: '27', name: 'KRISHNA', size: 'XL' },
-      { id: 'kr-2', jersey: '45', name: 'RAMESH', size: 'L' },
-      { id: 'kr-3', jersey: '1122', name: 'SAGAR', size: 'L' },
-      { id: 'kr-4', jersey: '9', name: 'KUNAL', size: 'XL' },
-      { id: 'kr-5', jersey: '16', name: 'PALLAVI', size: 'M' },
-      { id: 'kr-6', jersey: '7', name: 'ANANAD', size: 'L' },
-      { id: 'kr-7', jersey: '29', name: 'GANESH', size: 'XL' },
+      { id: 'kr-1', jersey: '27', name: 'KRISHNA' },
+      { id: 'kr-2', jersey: '45', name: 'RAMESH' },
+      { id: 'kr-3', jersey: '1122', name: 'SAGAR' },
+      { id: 'kr-4', jersey: '9', name: 'KUNAL' },
+      { id: 'kr-5', jersey: '16', name: 'PALLAVI' },
+      { id: 'kr-6', jersey: '7', name: 'ANANAD' },
+      { id: 'kr-7', jersey: '29', name: 'GANESH' },
     ],
   },
 };
@@ -178,6 +185,10 @@ function createMatch({
     status: 'Upcoming', // 'Upcoming' | 'Live' | 'Completed'
     tossWinnerId: '',
     tossDecision: '', // 'Bat' | 'Bowl'
+    umpire1: '',
+    umpire2: '',
+    impactPlayerAId: '',
+    impactPlayerBId: '',
     currentInnings: 1, // 1 | 2
     target: null,
     winnerId: '',
@@ -324,13 +335,43 @@ export function hydrateTournamentState(raw) {
     for (const teamId of Object.keys(base.teams)) {
       const incomingTeam = raw.teams[teamId];
       if (incomingTeam && typeof incomingTeam === 'object') {
+        const basePlayers = base.teams[teamId].players;
+        const baseIds = new Set(basePlayers.map((p) => p.id));
+
+        // Preserve any custom players added by Sports Committee while always keeping updated base roster (without shirt size)
+        const extraPlayers = Array.isArray(incomingTeam.players)
+          ? incomingTeam.players
+              .filter(
+                (p) =>
+                  p &&
+                  typeof p === 'object' &&
+                  typeof p.id === 'string' &&
+                  p.id.trim().length > 0 &&
+                  !baseIds.has(p.id)
+              )
+              .slice(0, 25)
+              .map((p) => ({
+                id: cleanText(p.id, 40),
+                jersey: cleanText(String(p.jersey ?? ''), 8) || '0',
+                name: cleanText(p.name, 40) || 'PLAYER',
+                isCustom: true,
+              }))
+          : [];
+
+        const mergedPlayers = [...basePlayers, ...extraPlayers];
+        const validPlayerIds = new Set(mergedPlayers.map((p) => p.id));
+        const impactPlayerId =
+          typeof incomingTeam.impactPlayerId === 'string' &&
+          validPlayerIds.has(incomingTeam.impactPlayerId)
+            ? incomingTeam.impactPlayerId
+            : '';
+
         teams[teamId] = {
           ...base.teams[teamId],
           name: cleanText(incomingTeam.name, 60) || base.teams[teamId].name,
           shortName: cleanText(incomingTeam.shortName, 8) || base.teams[teamId].shortName,
-          players: Array.isArray(incomingTeam.players)
-            ? incomingTeam.players
-            : base.teams[teamId].players,
+          impactPlayerId,
+          players: mergedPlayers,
         };
       }
     }
@@ -390,6 +431,12 @@ export function hydrateTournamentState(raw) {
         status,
         tossWinnerId: typeof incoming.tossWinnerId === 'string' ? incoming.tossWinnerId : '',
         tossDecision,
+        umpire1: cleanText(incoming.umpire1, 60),
+        umpire2: cleanText(incoming.umpire2, 60),
+        impactPlayerAId:
+          typeof incoming.impactPlayerAId === 'string' ? incoming.impactPlayerAId : '',
+        impactPlayerBId:
+          typeof incoming.impactPlayerBId === 'string' ? incoming.impactPlayerBId : '',
         currentInnings: incoming.currentInnings === 2 ? 2 : 1,
         target:
           incoming.target !== null && incoming.target !== undefined
