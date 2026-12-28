@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, Medal, Sparkles } from 'lucide-react';
+import { Trophy, Medal, Sparkles, CalendarClock } from 'lucide-react';
 
 const WINNER_TEAM = {
   name: 'Team Game Changers',
@@ -143,11 +143,17 @@ export default function App() {
           </article>
         </section>
 
-        {/* Closing Congratulatory Banner */}
-        <footer className="mt-8 text-center">
+        {/* Closing Congratulatory Banner & Next Event Callout */}
+        <footer className="mt-8 flex flex-col items-center text-center">
           <div className="inline-flex items-center justify-center gap-2 rounded-2xl border border-orange-200 bg-white px-6 py-3.5 text-sm font-extrabold text-slate-900 shadow-sm sm:text-base">
             <span>🎉 Congratulations to both teams!</span>
           </div>
+
+          <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-orange-300 bg-orange-50 px-5 py-2 text-xs font-extrabold uppercase tracking-wider text-orange-700 shadow-2xs sm:text-sm">
+            <CalendarClock className="h-4 w-4 text-orange-500" />
+            <span>Stay tuned for the next event!</span>
+          </div>
+
           <p className="mt-4 text-xs font-medium text-slate-400">
             FURNTECK — Innovative thermal solutions
           </p>
